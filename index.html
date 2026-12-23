@@ -120,7 +120,9 @@ td input{width:72px;text-align:right}
 .grupos{columns:300px;column-gap:20px}
 .grupos .cartao{break-inside:avoid;margin-bottom:20px}
 .preco{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}
-.preco input{width:120px;text-align:right}
+.valor{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.preco input{width:100px;text-align:right}
+.un{min-width:52px;color:var(--cinza)}
 </style>
 <section data-tela="precos" hidden>
   <h1>Meus preços</h1><p class="sub">Você digita e muda quando quiser. Salva sozinho.</p>
@@ -146,11 +148,15 @@ const G=[['Calha beiral',[30,40]],['Calha interna',[50,60,70]],['Rufo',[30,35,12
 const ITENS={},GRUPOS=G.map(([n,l])=>[n,l.map(w=>{const id=n+' '+w;ITENS[id]={nome:n+' · chapa '+w,curto:'Chapa '+w,un:'m'};return id})]);
 const OUTROS=[['Suporte de calha','un'],['Cola PU','un'],['Parafuso','un'],['Mão de obra','serviço']].map(([n,un])=>{ITENS[n]={nome:n,curto:n,un};return n});
 GRUPOS.push(['Outros',OUTROS]);
+const PADRAO={'Calha beiral 30':'80','Rufo 30':'50','Pingadeira 30':'40','Rufo 35':'55','Pingadeira 35':'45','Calha beiral 40':'80','Condutor 40':'70','Calha interna 50':'80','Rufo pingadeira 50':'70','Calha interna 60':'80','Rufo pingadeira 60':'80','Calha interna 70':'90','Rufo pingadeira 70':'90','Revestimento (parede) 120':'120','Rufo 120':'120'};
+const BLOCOS=[30,35,40,50,60,70,120].map(c=>['Produtos · Chapa '+c,G.filter(([,l])=>l.includes(c)).map(([n])=>[n+' '+c,n])]);
+BLOCOS.push(['Outros',OUTROS.map(n=>[n,n])]);
 const KEY='vbc-prototipo-1';
 let S={precos:{},campos:{},logo:'',tela:'inicio',linhas:[['Calha beiral 30','13'],['Suporte de calha','4'],['Cola PU',''],['Parafuso',''],['Mão de obra','1']].map(([id,q])=>({id,q,p:''}))};
 function boot(dados){
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(dados&&dados.linhas)S=dados;
+S.precos={...PADRAO,...S.precos};
 const $=i=>document.getElementById(i);
 const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 window.claude?.hot?.snapshot(()=>S);
@@ -174,9 +180,9 @@ function linhas(){
   }));
   somar();
 }
-$('grupos').replaceChildren(...GRUPOS.map(([nome,ids])=>el('div',{className:'cartao'},el('h2',{},nome),...ids.map(id=>{
-  const i=el('input',{value:S.precos[id]||'',placeholder:'0,00',inputMode:'decimal',oninput:()=>{S.precos[id]=i.value;salvar();linhas()}});
-  return el('label',{className:'preco'},el('span',{},ITENS[id].curto),i);
+$('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:'cartao'},el('h2',{},titulo),...itens.map(([id,nome])=>{
+  const i=el('input',{value:S.precos[id]||'',placeholder:'0,00',inputMode:'decimal',ariaLabel:'Preço de '+ITENS[id].nome,oninput:()=>{S.precos[id]=i.value;salvar();linhas()}});
+  return el('label',{className:'preco'},el('span',{},nome),el('span',{className:'valor'},'R$',i,el('span',{className:'un'},'/'+ITENS[id].un)));
 }))));
 $('novo').replaceChildren(...Object.keys(ITENS).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
@@ -239,7 +245,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=5,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
+(()=>{const VERSAO=6,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
