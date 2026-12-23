@@ -65,6 +65,13 @@ audio{width:100%;margin-bottom:12px}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
 #liberar{display:block;width:260px;max-width:100%;height:56px;margin:0 auto 14px;font-size:18px;font-weight:700;color:#fff;background-color:#173DA2;border-radius:14px}
 #liberar[hidden]{display:none}
+#pedir{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,20,50,.75)}
+#pedir[hidden]{display:none}
+#pedir>div{width:100%;max-width:420px;max-height:100%;overflow:auto;background:#fff;color:#111;border-radius:18px;padding:22px;text-align:center;font-size:21px;font-weight:700;line-height:1.35}
+#pedir strong{display:block;margin:14px 0;padding:14px 10px;border:3px solid #173DA2;border-radius:12px;color:#173DA2;font-size:23px}
+#pedir ol{text-align:left;padding-left:28px;margin:14px 0}#pedir li{margin-bottom:8px}
+#pedir button{display:block;width:100%;min-height:58px;margin-top:10px;font-size:20px;font-weight:700;border-radius:14px}
+#pedirSim{background:#173DA2;color:#fff}#pedirNao{background:#e8e8ee;color:#111}
 .salvo{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;border:0;border-top:1px solid var(--linha);border-radius:0;background:none;padding:14px 0;font-size:18px;color:inherit}
 .salvo span{min-width:0;overflow-wrap:anywhere}.salvo b{display:block}.salvo small{display:block;font-size:15px;font-weight:400;color:var(--cinza)}.salvo strong{white-space:nowrap}
 </style>
@@ -76,6 +83,7 @@ audio{width:100%;margin-bottom:12px}
       <h2>Orçamento por áudio</h2>
       <p class="sub" id="aviso" role="status">Toque no microfone para gravar.</p>
       <microphone id="liberar" lang="pt-BR" hidden></microphone>
+      <div id="pedir" role="dialog" aria-modal="true" hidden><div><div id="pedirTexto"></div><button type="button" id="pedirSim"></button><button type="button" id="pedirNao">Voltar</button></div></div>
       <p class="tempo" id="tempo" hidden>0:00</p>
       <div class="acoes" id="durante" hidden>
         <button type="button" class="cheio" id="enviar">Enviar</button>
@@ -472,8 +480,25 @@ function soltar(){
   if(tela)tela.release().catch(()=>{});
   fluxo=tela=rec=null;estado(false);
 }
+let avisado=false;
+const estadoMic=()=>navigator.permissions?.query({name:'microphone'}).then(r=>r.state).catch(()=>'')??Promise.resolve('');
+function janela(html,sim,acao){
+  $('pedirTexto').innerHTML=html;$('pedirSim').textContent=sim;
+  $('pedirSim').onclick=()=>{$('pedir').hidden=true;acao?.()};
+  $('pedirNao').hidden=!acao;$('pedirNao').onclick=()=>$('pedir').hidden=true;
+  $('pedir').hidden=false;
+}
 async function gravar(){
   if(rec||ocupado)return;
+  // Só no Chrome (Android e computador): antes da pergunta, mostra onde tocar
+  if(!avisado&&/Chrome\//.test(navigator.userAgent)){
+    ocupado=true;const st=await estadoMic();ocupado=false;
+    if(st==='prompt'){
+      janela('Vai aparecer uma pergunta.<br>Toque em<strong>PERMITIR AO VISITAR O SITE</strong>Assim não pergunta mais.','CONTINUAR',()=>{avisado=true;gravar()});
+      return;
+    }
+  }
+  avisado=false;
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){aviso('Este navegador não consegue gravar. Tente no Safari ou no Chrome.');return}
   ocupado=true;$('liberar').hidden=true;aviso('Liberando o microfone…');
   try{
@@ -501,10 +526,14 @@ async function gravar(){
     if(e.name==='NotAllowedError')bloqueado();else aviso('Não consegui usar o microfone. Toque para tentar de novo.');
   }finally{ocupado=false}
 }
-const passos=()=>aviso(/Android/i.test(navigator.userAgent)?'O microfone está bloqueado. No celular: Configurações, Apps, Chrome, Permissões, Microfone, Permitir. Depois toque no botão vermelho.':'O microfone está bloqueado. Libere o microfone para este site e toque de novo.');
-function bloqueado(){
+const passos=()=>{
+  aviso('O microfone está bloqueado.');
+  janela(/Android/i.test(navigator.userAgent)?'O microfone está bloqueado.<ol><li>Abra o <b>Chrome</b> e toque nos <b>⋮</b></li><li>Configurações</li><li>Configurações do site</li><li>Microfone</li><li>Toque em <b>vbc-orcamentos</b> e em <b>Permitir</b></li></ol>':'O microfone está bloqueado. Libere o microfone para este site e toque de novo.','ENTENDI');
+};
+async function bloqueado(){
+  if(await estadoMic()==='prompt'){aviso('Não foi liberado. Toque no botão vermelho de novo e escolha PERMITIR AO VISITAR O SITE.');return}
   if(!window.HTMLMicrophoneElement){passos();return}
-  $('liberar').hidden=false;aviso('O microfone está bloqueado. Toque no botão abaixo e permita.');
+  $('liberar').hidden=false;aviso('O microfone está bloqueado. Toque no botão abaixo e depois em PERMITIR DESTA VEZ. Na próxima vez que abrir, escolha PERMITIR AO VISITAR O SITE.');
 }
 $('liberar').addEventListener('track',()=>{$('liberar').track?.stop();$('liberar').hidden=true;gravar()});
 $('liberar').addEventListener('error',passos);
@@ -517,7 +546,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=15,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=16,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
