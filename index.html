@@ -382,8 +382,14 @@ const aviso=t=>$('aviso').textContent=t;
 let ultimo=null,pedido=0;
 let falado='';
 async function chamar(rota,corpo){
-  const r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
-  const j=await r.json().catch(()=>({}));
+  let r,j;
+  try{
+    r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo),signal:AbortSignal.timeout?.(60000)});
+    j=await r.json().catch(e=>{if(e.name==='TimeoutError'||e.name==='AbortError')throw e;return{}});
+  }catch(e){
+    if(e.name==='TimeoutError'||e.name==='AbortError')throw new Error('O servidor demorou demais. Toque em Tentar de novo.');
+    throw e;
+  }
   if(!r.ok)throw new Error(j.erro||'Não consegui falar com o servidor.');
   return j;
 }
@@ -463,7 +469,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=13,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=14,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
