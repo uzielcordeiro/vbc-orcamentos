@@ -50,7 +50,13 @@ main{padding:20px 16px}
 <main>
 
 <style>
-.mic{width:120px;height:120px;border-radius:60px;border:0;background:var(--verm);opacity:.75;margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
+.mic{width:120px;height:120px;border-radius:60px;border:0;background:var(--verm);margin:0 auto 14px;padding:0;display:flex;align-items:center;justify-content:center}
+.mic.gravando{animation:pulso 1.4s infinite}
+@keyframes pulso{0%{box-shadow:0 0 0 0 rgba(181,45,39,.5)}100%{box-shadow:0 0 0 22px rgba(181,45,39,0)}}
+.tempo{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;margin:0 0 12px}
+.acoes{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+#enviar{font-size:20px;min-height:56px}
+audio{width:100%;margin-bottom:12px}
 .centro{text-align:center}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
 </style>
@@ -58,10 +64,16 @@ main{padding:20px 16px}
   <h1>Início</h1><p class="sub">Protótipo: os dados ficam salvos só neste navegador.</p>
   <div class="duas">
     <div class="cartao centro">
-      <div class="mic" aria-hidden="true"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></div>
+      <button type="button" class="mic" id="gravar" aria-label="Gravar"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <h2>Orçamento por áudio</h2>
-      <p class="sub">Ainda não funciona neste protótipo.</p>
-      <button class="cheio" data-ir="orcamento">Montar na mão</button>
+      <p class="sub" id="aviso" role="status">Toque no microfone para gravar.</p>
+      <p class="tempo" id="tempo" hidden>0:00</p>
+      <div class="acoes" id="durante" hidden>
+        <button type="button" class="cheio" id="enviar">Enviar</button>
+        <button type="button" id="cancelar">Cancelar</button>
+      </div>
+      <audio id="ouvir" controls playsinline hidden></audio>
+      <button data-ir="orcamento">Montar na mão</button>
     </div>
     <div class="cartao">
       <h2>Orçamento atual</h2>
@@ -177,9 +189,57 @@ logo();linhas();ir(S.tela);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 </script>
+<script>
+(()=>{const $=i=>document.getElementById(i);
+let rec=null,fluxo=null,partes=[],relogio=0,tela=null,cancelado=false,ocupado=false,url='';
+const aviso=t=>$('aviso').textContent=t;
+function estado(gravando){
+  $('gravar').classList.toggle('gravando',gravando);
+  $('durante').hidden=$('tempo').hidden=!gravando;
+}
+function soltar(){
+  clearInterval(relogio);
+  if(fluxo)fluxo.getTracks().forEach(t=>t.stop());
+  if(tela)tela.release().catch(()=>{});
+  fluxo=tela=rec=null;estado(false);
+}
+async function gravar(){
+  if(rec||ocupado)return;
+  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){aviso('Este navegador não consegue gravar. Tente no Safari ou no Chrome.');return}
+  ocupado=true;aviso('Liberando o microfone…');
+  try{
+    fluxo=await navigator.mediaDevices.getUserMedia({audio:true});
+    const tipo=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
+    rec=new MediaRecorder(fluxo,tipo?{mimeType:tipo}:{});
+    partes=[];cancelado=false;
+    rec.ondataavailable=e=>{if(e.data.size)partes.push(e.data)};
+    rec.onstop=()=>{
+      const audio=new Blob(partes,{type:rec.mimeType});soltar();
+      if(cancelado){aviso('Gravação cancelada. Toque no microfone para gravar.');return}
+      if(!audio.size){aviso('Não saiu áudio. Grave de novo.');return}
+      url=URL.createObjectURL(audio);$('ouvir').src=url;$('ouvir').hidden=false;
+      aviso('Gravado. Ouça abaixo. Para gravar de novo, toque no microfone.');
+    };
+    if(url){URL.revokeObjectURL(url);url='';$('ouvir').removeAttribute('src');$('ouvir').hidden=true}
+    rec.start(1000);
+    const inicio=Date.now();$('tempo').textContent='0:00';
+    relogio=setInterval(()=>{const s=Math.floor((Date.now()-inicio)/1000);$('tempo').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
+    estado(true);aviso('Gravando. Pode pausar à vontade. Toque em Enviar quando terminar.');
+    navigator.wakeLock?.request('screen').then(w=>{if(rec)tela=w;else w.release()}).catch(()=>{});
+  }catch(e){
+    soltar();
+    aviso(e.name==='NotAllowedError'?'O microfone está bloqueado. Libere o microfone para este site e toque de novo.':'Não consegui usar o microfone. Toque para tentar de novo.');
+  }finally{ocupado=false}
+}
+const parar=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
+$('gravar').onclick=gravar;
+$('enviar').onclick=parar;
+$('cancelar').onclick=()=>{cancelado=true;parar()};
+})();
+</script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=4,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
+(()=>{const VERSAO=5,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
