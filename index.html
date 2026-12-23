@@ -24,14 +24,14 @@ h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:18px;color:var(--a
 </head>
 <body>
 <style>
-#app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:84px}
+#app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:120px}
 aside{background:var(--azul);color:#fff;padding:18px 16px 0}
 .marca{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .logo{width:56px;height:56px;border-radius:10px;background:#fff;color:var(--azul);font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
 .logo img{width:100%;height:100%;object-fit:contain}
 .faixa{height:5px;margin:0 -16px;background:linear-gradient(90deg,var(--verm) 25%,var(--laranja) 0 50%,var(--amarelo) 0 75%,var(--claro) 0)}
-nav{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:#fff;border-top:1px solid var(--linha);padding:8px 4px}
-nav button{border:0;background:transparent;color:var(--cinza);font-size:13px;padding:10px 2px}
+nav{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,auto);background:#fff;border-top:1px solid var(--linha);gap:4px;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
+nav button{border:0;background:transparent;color:var(--cinza);font-size:15px;padding:12px 6px;min-height:52px;white-space:nowrap}
 nav button[aria-current=page]{color:var(--azul);background:#E8EDFA}
 main{padding:20px 16px}
 .duas{display:grid;gap:16px}
@@ -61,7 +61,7 @@ audio{width:100%;margin-bottom:12px}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
 </style>
 <section data-tela="inicio">
-  <h1>Início</h1><p class="sub">Protótipo: os dados ficam salvos só neste navegador.</p>
+  <h1>Início</h1><p class="sub">Fale o serviço, confira e mande o PDF.</p>
   <div class="duas">
     <div class="cartao centro">
       <button type="button" class="mic" id="gravar" aria-label="Gravar"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -90,7 +90,7 @@ audio{width:100%;margin-bottom:12px}
 .campos label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--cinza)}
 thead{display:none}
 table,tbody{display:block;width:100%}
-tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"n n s" "q p x";gap:8px;align-items:center;border-top:1px solid var(--linha);padding:12px 0}
+tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"n n n" "q p x" "s s s";gap:8px;align-items:center;border-top:1px solid var(--linha);padding:12px 0}
 td:nth-child(1){grid-area:n;font-weight:700}td:nth-child(2){grid-area:q}td:nth-child(3){grid-area:p}td:nth-child(4){grid-area:s}td:nth-child(5){grid-area:x;text-align:right}
 td:nth-child(3)::before{content:"R$ "}
 td input{width:72px;text-align:right}
@@ -101,12 +101,12 @@ td input{width:72px;text-align:right}
 .total{display:flex;justify-content:space-between;font-size:26px;font-weight:800;border-top:4px solid var(--amarelo);margin-top:18px;padding-top:14px}
 </style>
 <section data-tela="orcamento" hidden>
-  <h1>Orçamento</h1><p class="sub">Exemplo com 13 m de calha. Mude o que quiser.</p>
+  <h1>Orçamento</h1><p class="sub">Toque no item ou no número para mudar.</p>
   <div class="cartao">
     <div class="campos">
-      <label>Cliente<input id="cliente"></label>
-      <label>Endereço<input id="endereco"></label>
-      <label>WhatsApp do cliente<input id="zap" inputmode="tel"></label>
+      <label>Cliente<input id="cliente" placeholder="Nome"></label>
+      <label>Bairro (opcional)<input id="bairro"></label>
+      <label>Número do cliente (opcional)<input id="zap" inputmode="tel"></label>
     </div>
     <div><table>
       <thead><tr><th>Item</th><th>Quantidade</th><th>Preço (R$)</th><th style="text-align:right">Subtotal</th><th></th></tr></thead>
@@ -114,7 +114,7 @@ td input{width:72px;text-align:right}
     </table></div>
     <div class="juntar"><select id="novo" aria-label="Item para adicionar"></select><button id="add">+ Adicionar item</button></div>
     <div class="total"><span>Total</span><span id="total">R$ 0,00</span></div>
-    <p class="sub" style="margin:8px 0 0">PDF e envio pelo WhatsApp entram numa próxima etapa.</p>
+    <button type="button" class="cheio" id="ver" style="width:100%;margin-top:14px">Ver prévia e PDF</button>
   </div>
 </section>
 
@@ -145,6 +145,36 @@ td input{width:72px;text-align:right}
 </section>
 </main>
 </div>
+<style>
+.alerta{display:block;color:#9A5200;font-weight:600}
+#previa{position:fixed;inset:0;z-index:20;background:rgba(20,33,61,.6);overflow-y:auto;padding:calc(36px + env(safe-area-inset-top)) 16px 48px}
+.folha{background:#fff;border-radius:14px;max-width:448px;margin:0 auto;padding:18px}
+.folha h2{margin:0}
+.fino{margin:0;color:var(--cinza);font-size:14px}
+.vItem{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)}
+.folha button,.folha a.botao{width:100%;margin-top:10px}
+.folha label{display:flex;flex-direction:column;font-size:14px;color:var(--cinza);margin-top:8px}
+a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radius:10px;padding:10px;color:var(--azul);font-weight:700;text-decoration:none}
+</style>
+<div id="previa" hidden>
+  <div class="folha" role="dialog" aria-label="Prévia do orçamento">
+    <h2 id="vEmpresa"></h2><p class="fino" id="vContato"></p><p class="fino" id="vData"></p>
+    <p style="margin:12px 0 4px">Cliente: <strong id="vCliente"></strong></p>
+    <div id="vItens"></div>
+    <div class="total"><span>Total</span><span id="vTotal"></span></div>
+    <small class="alerta" id="vFora"></small>
+    <button type="button" id="vMais">+ Adicionar nome, bairro ou número</button>
+    <div id="vExtra" hidden>
+      <label>Nome<input id="v_cliente"></label>
+      <label>Bairro (opcional)<input id="v_bairro"></label>
+      <label>Número (opcional)<input id="v_zap" inputmode="tel"></label>
+    </div>
+    <button type="button" class="cheio" id="vPdf">Transformar em PDF</button>
+    <p class="fino" id="vErro" role="status" style="margin-top:10px"></p>
+    <div id="vPronto" hidden><button type="button" class="cheio" id="vEnviar">Compartilhar</button><a class="botao" id="vBaixar">Baixar PDF</a></div>
+    <button type="button" id="vEditar">Editar</button>
+  </div>
+</div>
 <script>
 const G=[['Calha beiral',[30,40]],['Calha interna',[50,60,70]],['Rufo',[30,35,120]],['Pingadeira',[30,35]],['Rufo pingadeira',[50,60,70]],['Condutor',[40]],['Revestimento (parede)',[120]]];
 const ITENS={},GRUPOS=G.map(([n,l])=>[n,l.map(w=>{const id=n+' '+w;ITENS[id]={nome:n+' · chapa '+w,curto:'Chapa '+w,un:'m'};return id})]);
@@ -171,24 +201,149 @@ function somar(){
   S.linhas.forEach((l,i)=>{const s=num(l.q)*preco(l);t+=s;const c=$('s'+i);if(c)c.textContent=real(s)});
   $('total').textContent=$('rTotal').textContent=real(t);
   $('rCliente').textContent=$('cliente').value||'Sem nome';
-  $('rItens').textContent=S.linhas.filter(l=>num(l.q)).map(l=>ITENS[l.id].nome+': '+l.q+' '+ITENS[l.id].un).join(' · ');
+  $('rItens').textContent=S.linhas.filter(l=>num(l.q)).map(l=>info(l.id).nome+': '+l.q+' '+info(l.id).un).join(' · ');
+  S.linhas.forEach((l,i)=>{const c=$('a'+i);if(c)c.textContent=problemas(l).join(' · ')});
+}
+const info=id=>{if(ITENS[id])return ITENS[id];const m=id.match(/^(.*) (\d+|\?)$/);return{nome:m?m[1]+' · chapa '+m[2]:id,un:'m'}};
+function problemas(l){
+  const a=[];
+  if(!ITENS[l.id])a.push('Essa chapa não existe nos seus preços');
+  if(!num(l.q))a.push('Falta a quantidade');
+  else if(num(l.q)>500)a.push('Quantidade muito alta');
+  if(!preco(l))a.push('Sem preço');
+  if(l.obs)a.push(l.obs);
+  return a;
 }
 function linhas(){
   $('linhas').replaceChildren(...S.linhas.map((l,i)=>{
-    const q=el('input',{value:l.q,inputMode:'decimal',ariaLabel:'Quantidade de '+ITENS[l.id].nome,oninput:()=>{l.q=q.value;somar();salvar()}});
-    const p=el('input',{value:l.p,inputMode:'decimal',placeholder:S.precos[l.id]||'0,00',ariaLabel:'Preço de '+ITENS[l.id].nome,oninput:()=>{l.p=p.value;somar();salvar()}});
-    return el('tr',{},el('td',{},ITENS[l.id].nome),el('td',{},q,' '+ITENS[l.id].un),el('td',{},p),el('td',{id:'s'+i,className:'sub2'}),
+    const item=el('select',{ariaLabel:'Item',onchange:()=>{l.id=item.value;l.p='';l.obs='';linhas();salvar()}},
+      ...[...new Set([l.id,...Object.keys(ITENS)])].map(id=>el('option',{value:id},info(id).nome)));
+    item.value=l.id;item.style.width='100%';
+    const q=el('input',{value:l.q,inputMode:'decimal',ariaLabel:'Quantidade de '+info(l.id).nome,oninput:()=>{l.q=q.value;l.obs='';somar();salvar()}});
+    const p=el('input',{value:l.p,inputMode:'decimal',placeholder:S.precos[l.id]||'0,00',ariaLabel:'Preço de '+info(l.id).nome,oninput:()=>{l.p=p.value;somar();salvar()}});
+    return el('tr',{},el('td',{},item,el('small',{id:'a'+i,className:'alerta'})),el('td',{},q,' '+info(l.id).un),el('td',{},p),el('td',{id:'s'+i,className:'sub2'}),
       el('td',{},el('button',{className:'tirar',textContent:'Remover',onclick:()=>{S.linhas.splice(i,1);linhas();salvar()}})));
   }));
   somar();
 }
+
+// previa e PDF
+const itensPdf=()=>S.linhas.filter(l=>num(l.q));
+const total=()=>itensPdf().reduce((t,l)=>t+num(l.q)*preco(l),0);
+const hoje=()=>new Date().toLocaleDateString('pt-BR');
+let naoEntendido=[],arquivo=null,endereco='';
+function biblioteca(){
+  if(window.jspdf)return Promise.resolve();
+  return new Promise((ok,nao)=>{const e=el('script',{src:'jspdf.umd.min.js',onload:ok,onerror:()=>{e.remove();nao(new Error())}});document.head.append(e)});
+}
+function abrirPrevia(){
+  arquivo=null;biblioteca().catch(()=>{});
+  $('vEmpresa').textContent=$('empresa').value||'Sua empresa';
+  $('vContato').textContent=[$('nome').value,$('fone').value,$('cidade').value].filter(Boolean).join(' · ');
+  $('vData').textContent=hoje();
+  $('vExtra').hidden=true;$('vMais').hidden=false;
+  ['cliente','bairro','zap'].forEach(id=>$('v_'+id).value=$(id).value);
+  previaCliente();
+  $('vItens').replaceChildren(...S.linhas.map(l=>{
+    const a=problemas(l);
+    return el('div',{className:'vItem'},el('div',{},el('strong',{},info(l.id).nome),el('br'),el('span',{},(l.q||'?')+' '+info(l.id).un+' × '+(preco(l)?real(preco(l)):'sem preço')),
+      ...(a.length?[el('small',{className:'alerta'},'Conferir: '+a.join(' · '))]:[])),el('strong',{},preco(l)&&num(l.q)?real(num(l.q)*preco(l)):'—'));
+  }));
+  $('vTotal').textContent=real(total());
+  $('vFora').textContent=naoEntendido.length?'Não está nos seus preços, ficou de fora: '+naoEntendido.join(', '):'';
+  $('vPdf').hidden=false;$('vPdf').disabled=!itensPdf().length;$('vPronto').hidden=true;$('vErro').textContent='';
+  $('previa').hidden=false;$('previa').scrollTop=0;document.body.style.overflow='hidden';
+}
+function fechar(){$('previa').hidden=true;document.body.style.overflow=''}
+function editar(){fechar();ir('orcamento')}
+const previaCliente=()=>$('vCliente').textContent=[$('cliente').value,$('bairro').value,$('zap').value].filter(Boolean).join(' · ')||'Sem nome';
+['cliente','bairro','zap'].forEach(id=>$('v_'+id).oninput=()=>{
+  $(id).value=$('v_'+id).value;$(id).oninput();previaCliente();
+  arquivo=null;$('vPronto').hidden=true;$('vPdf').hidden=false;
+});
+$('ver').onclick=()=>{naoEntendido=[];abrirPrevia()};
+$('vMais').onclick=()=>{$('vExtra').hidden=false;$('vMais').hidden=true};
+$('vEditar').onclick=editar;
+$('previa').onclick=e=>{if(e.target===$('previa'))editar()};
+
+const imagem=src=>new Promise(ok=>{const i=new Image();i.onload=()=>{
+  const k=Math.min(1,600/Math.max(i.width||600,i.height||600)),c=el('canvas',{width:Math.round((i.width||600)*k),height:Math.round((i.height||600)*k)});
+  c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok({dados:c.toDataURL('image/png'),w:c.width,h:c.height})};i.onerror=()=>ok(null);i.src=src});
+async function montarPdf(){
+  await biblioteca();
+  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+  const empresa=$('empresa').value||'Orçamento';
+  const origem=S.logo||(/vbc/i.test(empresa)?'logo-vbc.png':'');
+  const logo=origem&&await imagem(origem);
+  const escreve=(t,x,y,tam=10,negrito=false,cor='#14213D',op)=>{d.setFont('helvetica',negrito?'bold':'normal');d.setFontSize(tam);d.setTextColor(cor);d.text(t,x,y,op)};
+  const dir={align:'right'};
+  let x=15;
+  if(logo){const k=Math.min(34/logo.w,26/logo.h);d.addImage(logo.dados,'PNG',15,12,logo.w*k,logo.h*k);x=15+logo.w*k+5}
+  const titulo=d.setFont('helvetica','bold').setFontSize(15).splitTextToSize(empresa,150-x);
+  escreve(titulo,x,19,15,true,'#173DA2');
+  const contato=d.setFont('helvetica','normal').setFontSize(9).splitTextToSize([$('nome').value,$('fone').value,$('cidade').value].filter(Boolean).join(' · '),150-x);
+  escreve(contato,x,20+titulo.length*6,9,false,'#4A5672');
+  escreve('ORÇAMENTO',195,19,13,true,'#14213D',dir);escreve(hoje(),195,25,10,false,'#4A5672',dir);
+  ['#B52D27','#E5993C','#F7DB4A','#3F8BC9'].forEach((c,i)=>{d.setFillColor(c);d.rect(15+i*45,43,45,1.6,'F')});
+  let y=54;
+  const cliente=$('cliente').value,extra=[$('bairro').value,$('zap').value].filter(Boolean).join(' · ');
+  if(cliente||extra){
+    escreve('CLIENTE',15,y,8,true,'#4A5672');y+=6;
+    if(cliente){escreve(d.splitTextToSize(cliente,170),15,y,12,true);y+=6}
+    if(extra){escreve(extra,15,y,10);y+=6}
+    y+=3;
+  }
+  const cabeca=()=>{d.setFillColor('#173DA2');d.rect(15,y,180,8,'F');const b='#FFFFFF';
+    escreve('Item',18,y+5.5,9,true,b);escreve('Quantidade',125,y+5.5,9,true,b,dir);escreve('Valor',158,y+5.5,9,true,b,dir);escreve('Total',192,y+5.5,9,true,b,dir);y+=8};
+  cabeca();
+  for(const l of itensPdf()){
+    const nome=d.setFont('helvetica','normal').setFontSize(10).splitTextToSize(info(l.id).nome,78),alt=Math.max(9,nome.length*4.5+4.5);
+    if(y+alt>275){d.addPage();y=18;cabeca()}
+    const v=preco(l);
+    escreve(nome,18,y+6);escreve(l.q+' '+info(l.id).un,125,y+6,10,false,'#14213D',dir);
+    escreve(v?real(v):'—',158,y+6,10,false,'#14213D',dir);escreve(v?real(num(l.q)*v):'—',192,y+6,10,true,'#14213D',dir);
+    y+=alt;d.setDrawColor('#DDE3EF');d.line(15,y,195,y);
+  }
+  if(y>258){d.addPage();y=18}
+  y+=6;d.setFillColor('#F7DB4A');d.rect(105,y,90,1.2,'F');y+=10;
+  escreve('TOTAL',108,y,12,true);escreve(real(total()),192,y,18,true,'#173DA2',dir);
+  const nomeArq='Orcamento-'+(cliente.normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-')||'cliente')+'.pdf';
+  return new File([d.output('blob')],nomeArq,{type:'application/pdf'});
+}
+$('vPdf').onclick=async()=>{
+  $('vPdf').disabled=true;$('vErro').textContent='Criando o PDF…';
+  try{
+    arquivo=await montarPdf();
+    if(endereco)URL.revokeObjectURL(endereco);
+    endereco=URL.createObjectURL(arquivo);$('vBaixar').href=endereco;$('vBaixar').download=arquivo.name;
+    $('vPdf').hidden=true;$('vPronto').hidden=false;$('vErro').textContent='PDF pronto: '+arquivo.name;
+    $('vEnviar').hidden=!navigator.canShare?.({files:[arquivo]});
+    $('vPronto').scrollIntoView({block:'nearest'});
+  }catch(e){console.error(e);$('vErro').textContent='Não consegui criar o PDF. Veja a internet e toque de novo.'}
+  $('vPdf').disabled=false;
+};
+$('vEnviar').onclick=()=>{if(arquivo)navigator.share({files:[arquivo]}).catch(e=>{if(e.name!=='AbortError')$('vErro').textContent='Não abriu o compartilhar. Use Baixar PDF.'})};
+
+// resultado da voz
+window.orcamentoDaVoz=o=>{
+  const novas=(o.itens||[]).map(i=>{
+    const chapas=(G.find(([n])=>n===i.produto)||[])[1];
+    let id=i.produto;
+    if(chapas){const c=i.chapa||(chapas.length===1?chapas[0]:'?');id+=' '+c}
+    return{id,q:i.quantidade?String(i.quantidade).replace('.',','):'',p:'',obs:i.duvida||''};
+  });
+  if(!novas.length)return false;
+  S.linhas=novas;naoEntendido=o.nao_entendido||[];
+  [['cliente',o.cliente],['bairro',o.bairro],['zap',o.telefone]].forEach(([id,v])=>{$(id).value=S.campos[id]=v||''});
+  linhas();salvar();abrirPrevia();return true;
+};
 $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:'cartao'},el('h2',{},titulo),...itens.map(([id,nome])=>{
   const i=el('input',{value:S.precos[id]||'',placeholder:'0,00',inputMode:'decimal',ariaLabel:'Preço de '+ITENS[id].nome,oninput:()=>{S.precos[id]=i.value;salvar();linhas()}});
   return el('label',{className:'preco'},el('span',{},nome),el('span',{className:'valor'},'R$',i,el('span',{className:'un'},'/'+ITENS[id].un)));
 }))));
 $('novo').replaceChildren(...Object.keys(ITENS).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
-['cliente','endereco','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
+['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
 const logo=()=>{if(S.logo)$('logo').replaceChildren(el('img',{src:S.logo,alt:'Logo'}))};
 $('arquivo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.logo=r.result;logo();salvar()};r.readAsDataURL(f)};
 function ir(t){S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
@@ -202,18 +357,29 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 let rec=null,fluxo=null,partes=[],relogio=0,tela=null,cancelado=false,ocupado=false,url='';
 const aviso=t=>$('aviso').textContent=t;
 let ultimo=null,pedido=0;
+let falado='';
+async function chamar(rota,corpo){
+  const r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.erro||'Não consegui falar com o servidor.');
+  return j;
+}
 async function transcrever(){
-  const audio=ultimo,meu=++pedido;$('denovo').hidden=true;$('texto').hidden=true;
+  const audio=ultimo,meu=++pedido;$('denovo').hidden=true;
   if(audio.size>3e6){aviso('Áudio muito longo. Grave em partes menores.');return}
-  aviso('Transformando em texto…');
   try{
-    const dados=await new Promise((ok,nao)=>{const f=new FileReader();f.onload=()=>ok(f.result.slice(f.result.indexOf('base64,')+7));f.onerror=nao;f.readAsDataURL(audio)});
-    const r=await fetch('api/transcrever',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:dados,tipo:audio.type})});
-    const j=await r.json().catch(()=>({}));
+    if(!falado){
+      $('texto').hidden=true;aviso('Transformando em texto…');
+      const dados=await new Promise((ok,nao)=>{const f=new FileReader();f.onload=()=>ok(f.result.slice(f.result.indexOf('base64,')+7));f.onerror=nao;f.readAsDataURL(audio)});
+      const j=await chamar('api/transcrever',{audio:dados,tipo:audio.type});
+      if(meu!==pedido)return;
+      if(!j.texto)throw new Error('Não consegui transformar em texto.');
+      falado=j.texto;$('texto').textContent=falado;$('texto').hidden=false;
+    }
+    aviso('Montando o orçamento…');
+    const o=await chamar('api/interpretar',{texto:falado});
     if(meu!==pedido)return;
-    if(!r.ok||!j.texto)throw new Error(j.erro||'Não consegui transformar em texto.');
-    $('texto').textContent=j.texto;$('texto').hidden=false;
-    aviso('Confira o que foi entendido. Para gravar de novo, toque no microfone.');
+    aviso(window.orcamentoDaVoz(o)?'Confira o que foi entendido. Para gravar de novo, toque no microfone.':'Não achei nenhum produto no áudio. Toque no microfone e fale de novo.');
   }catch(e){
     if(meu!==pedido)return;
     aviso(e instanceof TypeError?'Sem internet. Toque em Tentar de novo.':e.message);$('denovo').hidden=false;
@@ -244,7 +410,7 @@ async function gravar(){
       if(cancelado){aviso('Gravação cancelada. Toque no microfone para gravar.');return}
       if(!audio.size){aviso('Não saiu áudio. Grave de novo.');return}
       url=URL.createObjectURL(audio);$('ouvir').src=url;$('ouvir').hidden=false;
-      ultimo=audio;transcrever();
+      ultimo=audio;falado='';transcrever();
     };
     if(url){URL.revokeObjectURL(url);url='';$('ouvir').removeAttribute('src');$('ouvir').hidden=true}
     pedido++;$('texto').hidden=$('denovo').hidden=true;
@@ -267,7 +433,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=8,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
+(()=>{const VERSAO=9,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
