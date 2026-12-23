@@ -278,42 +278,54 @@ const imagem=src=>new Promise(ok=>{const i=new Image();i.onload=()=>{
   c.getContext('2d').drawImage(i,0,0,c.width,c.height);ok({dados:c.toDataURL('image/png'),w:c.width,h:c.height})};i.onerror=()=>ok(null);i.src=src});
 async function montarPdf(){
   await biblioteca();
-  const d=new window.jspdf.jsPDF({unit:'mm',format:'a4',compress:true});
+  // pagina estreita (mesma proporcao do A4): no celular a letra aparece grande
+  const L=120,A=170,M=7,D=L-M;
+  const d=new window.jspdf.jsPDF({unit:'mm',format:[L,A],compress:true});
   const empresa=$('empresa').value||'Orçamento';
   const origem=S.logo||(/vbc/i.test(empresa)?'logo-vbc.png':'');
   const logo=origem&&await imagem(origem);
-  const escreve=(t,x,y,tam=10,negrito=false,cor='#14213D',op)=>{d.setFont('helvetica',negrito?'bold':'normal');d.setFontSize(tam);d.setTextColor(cor);d.text(t,x,y,op)};
-  const dir={align:'right'};
-  let x=15;
-  if(logo){const k=Math.min(34/logo.w,26/logo.h);d.addImage(logo.dados,'PNG',15,12,logo.w*k,logo.h*k);x=15+logo.w*k+5}
-  const titulo=d.setFont('helvetica','bold').setFontSize(15).splitTextToSize(empresa,150-x);
-  escreve(titulo,x,19,15,true,'#173DA2');
-  const contato=d.setFont('helvetica','normal').setFontSize(9).splitTextToSize([$('nome').value,$('fone').value,$('cidade').value].filter(Boolean).join(' · '),150-x);
-  escreve(contato,x,20+titulo.length*6,9,false,'#4A5672');
-  escreve('ORÇAMENTO',195,19,13,true,'#14213D',dir);escreve(hoje(),195,25,10,false,'#4A5672',dir);
-  ['#B52D27','#E5993C','#F7DB4A','#3F8BC9'].forEach((c,i)=>{d.setFillColor(c);d.rect(15+i*45,43,45,1.6,'F')});
-  let y=54;
-  const cliente=$('cliente').value,extra=[$('bairro').value,$('zap').value].filter(Boolean).join(' · ');
-  if(cliente||extra){
-    escreve('CLIENTE',15,y,8,true,'#4A5672');y+=6;
-    if(cliente){escreve(d.splitTextToSize(cliente,170),15,y,12,true);y+=6}
-    if(extra){escreve(extra,15,y,10);y+=6}
-    y+=3;
+  const preto='#000000',azul='#173DA2',dir={align:'right'};
+  const fonte=tam=>d.setFont('helvetica','bold').setFontSize(tam);
+  const escreve=(t,x,y,tam=14,cor=preto,op)=>{fonte(tam);d.setTextColor(cor);d.text(t,x,y,op)};
+  const quebra=(t,tam,largura)=>fonte(tam).splitTextToSize(t,largura);
+  let y=M,x=M,alto=0;
+  if(logo){const k=Math.min(36/logo.w,28/logo.h);alto=logo.h*k;d.addImage(logo.dados,'PNG',M,y,logo.w*k,alto);x=M+logo.w*k+4}
+  const titulo=quebra(empresa,17,D-x);
+  escreve(titulo,x,y+7,17,azul);
+  y+=Math.max(alto,titulo.length*7+3)+7;
+  for(const t of [$('nome').value,$('fone').value,$('cidade').value].filter(Boolean)){
+    const linhasT=quebra(t,13,D-M);escreve(linhasT,M,y,13);y+=linhasT.length*6;
   }
-  const cabeca=()=>{d.setFillColor('#173DA2');d.rect(15,y,180,8,'F');const b='#FFFFFF';
-    escreve('Item',18,y+5.5,9,true,b);escreve('Quantidade',125,y+5.5,9,true,b,dir);escreve('Valor',158,y+5.5,9,true,b,dir);escreve('Total',192,y+5.5,9,true,b,dir);y+=8};
-  cabeca();
+  ['#B52D27','#E5993C','#F7DB4A','#3F8BC9'].forEach((c,i)=>{d.setFillColor(c);d.rect(M+i*(D-M)/4,y-2,(D-M)/4,2,'F')});
+  y+=9;
+  escreve('ORÇAMENTO',M,y,18,azul);escreve(hoje(),D,y,14,preto,dir);y+=10;
+  const cliente=$('cliente').value,extra=[$('bairro').value,$('zap').value].filter(Boolean);
+  if(cliente||extra.length){
+    const nome=quebra('Cliente: '+(cliente||''),17,D-M);
+    escreve(nome,M,y,17);y+=nome.length*7;
+    for(const t of extra){const l=quebra(t,14,D-M);escreve(l,M,y,14);y+=l.length*6}
+    y+=2;
+  }
+  const risco=()=>{d.setDrawColor('#7C879F');d.setLineWidth(.4);d.line(M,y,D,y)};
+  risco();
   for(const l of itensPdf()){
-    const nome=d.setFont('helvetica','normal').setFontSize(10).splitTextToSize(info(l.id).nome,78),alt=Math.max(9,nome.length*4.5+4.5);
-    if(y+alt>275){d.addPage();y=18;cabeca()}
-    const v=preco(l);
-    escreve(nome,18,y+6);escreve(l.q+' '+info(l.id).un,125,y+6,10,false,'#14213D',dir);
-    escreve(v?real(v):'—',158,y+6,10,false,'#14213D',dir);escreve(v?real(num(l.q)*v):'—',192,y+6,10,true,'#14213D',dir);
-    y+=alt;d.setDrawColor('#DDE3EF');d.line(15,y,195,y);
+    const v=preco(l),sub=v?real(num(l.q)*v):'—';
+    const nome=quebra(info(l.id).nome,16,D-M);
+    const conta=l.q+' '+info(l.id).un+(v?' × '+real(v):'');
+    fonte(17);const larguraSub=d.getTextWidth(sub);
+    const detalhe=quebra(conta,14,D-M-larguraSub-4);
+    const alt=nome.length*6.6+detalhe.length*6+6;
+    if(y+alt>A-M){d.addPage([L,A]);y=M;risco()}
+    y+=7;escreve(nome,M,y,16);y+=nome.length*6.6+.6;
+    escreve(detalhe,M,y,14,'#1F2937');escreve(sub,D,y,17,preto,dir);
+    y+=(detalhe.length-1)*6+4;risco();
   }
-  if(y>258){d.addPage();y=18}
-  y+=6;d.setFillColor('#F7DB4A');d.rect(105,y,90,1.2,'F');y+=10;
-  escreve('TOTAL',108,y,12,true);escreve(real(total()),192,y,18,true,'#173DA2',dir);
+  const valor=real(total());
+  if(y+34>A-M){d.addPage([L,A]);y=M}
+  y+=5;d.setFillColor(azul);d.roundedRect(M,y,D-M,28,3,3,'F');
+  escreve('VALOR TOTAL',L/2,y+9,15,'#FFFFFF',{align:'center'});
+  let tam=30;fonte(tam);while(d.getTextWidth(valor)>D-M-8&&tam>18)fonte(--tam);
+  escreve(valor,L/2,y+22,tam,'#FFFFFF',{align:'center'});
   const nomeArq='Orcamento-'+(cliente.normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-')||'cliente')+'.pdf';
   return new File([d.output('blob')],nomeArq,{type:'application/pdf'});
 }
@@ -440,7 +452,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=10,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=11,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
