@@ -65,6 +65,8 @@ audio{width:100%;margin-bottom:12px}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
 #liberar{display:block;width:260px;max-width:100%;height:56px;margin:0 auto 14px;font-size:18px;font-weight:700;color:#fff;background-color:#173DA2;border-radius:14px}
 #liberar[hidden]{display:none}
+.salvo{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;box-sizing:border-box;text-align:left;border:0;border-top:1px solid var(--linha);border-radius:0;background:none;padding:14px 0;font-size:18px;color:inherit}
+.salvo span{min-width:0;overflow-wrap:anywhere}.salvo b{display:block}.salvo small{display:block;font-size:15px;font-weight:400;color:var(--cinza)}.salvo strong{white-space:nowrap}
 </style>
 <section data-tela="inicio">
   <h1>Início</h1><p class="sub">Fale o serviço, confira e mande o PDF.</p>
@@ -88,7 +90,17 @@ audio{width:100%;margin-bottom:12px}
       <h2>Orçamento atual</h2>
       <div class="resumo"><span id="rCliente">Sem nome</span><strong id="rTotal">R$ 0,00</strong></div>
       <p class="sub" id="rItens" style="margin:12px 0 0"></p>
+      <button type="button" id="rNomear" style="width:100%;margin-top:14px">Editar nome</button>
+      <div id="rEdita" hidden style="margin-top:14px">
+        <input id="rNome" placeholder="Nome do cliente" aria-label="Nome do cliente" style="width:100%;box-sizing:border-box;margin-bottom:10px">
+        <button type="button" class="cheio" id="rSalvar" style="width:100%">Salvar nome</button>
+      </div>
     </div>
+  </div>
+  <div class="cartao" style="margin-top:20px">
+    <h2>Orçamentos salvos</h2>
+    <button type="button" id="hNovo" style="width:100%;margin-bottom:6px">+ Novo orçamento</button>
+    <div id="hLista"></div>
   </div>
 </section>
 
@@ -201,7 +213,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(dados&&dados.linhas)S=dados;
 S.precos={...PADRAO,...S.precos};
 const $=i=>document.getElementById(i);
-const salvar=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const salvar=()=>{guardar();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}listar()};
 window.claude?.hot?.snapshot(()=>S);
 const num=v=>{v=String(v).trim();if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return Number(v)||0};
 const real=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -237,6 +249,37 @@ function linhas(){
   }));
   somar();
 }
+
+// historico (guardado neste aparelho)
+const novoId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const CAMPOS=['cliente','bairro','zap'];
+function guardar(){
+  if(!S.atual||!S.linhas.some(l=>num(l.q)))return;
+  S.hist=S.hist||[];
+  let h=S.hist.find(x=>x.id===S.atual);
+  if(!h){h={id:S.atual,data:hoje()};S.hist.unshift(h)}
+  h.linhas=S.linhas.map(l=>({...l,v:preco(l)}));
+  h.campos=Object.fromEntries(CAMPOS.map(c=>[c,$(c).value]));
+  h.total=total();
+}
+function listar(){
+  const todos=S.hist||[];
+  $('hLista').replaceChildren(...(todos.length?todos.map(h=>el('button',{type:'button',className:'salvo',onclick:()=>abrirSalvo(h)},
+    el('span',{},el('b',{},h.campos.cliente||'Sem nome'),el('small',{},h.data+(h.id===S.atual?' · aberto agora':''))),el('strong',{},real(h.total))))
+    :[el('p',{className:'sub'},'Nenhum orçamento salvo ainda.')]));
+}
+function por(campos){CAMPOS.forEach(c=>{$(c).value=S.campos[c]=campos[c]||''})}
+function abrirSalvo(h){
+  S.atual=h.id;naoEntendido=[];
+  // mantem o preco da epoca se a tabela mudou depois
+  S.linhas=h.linhas.map(({v,...l})=>{if(l.p===''&&v&&v!==num(S.precos[l.id]||''))l.p=String(v).replace('.',',');return l});
+  por(h.campos);linhas();salvar();abrirPrevia();
+}
+$('hNovo').onclick=()=>{S.atual=novoId();S.linhas=[];naoEntendido=[];por({});linhas();ir('orcamento')};
+const fecharNome=()=>{$('rEdita').hidden=true;$('rNomear').hidden=false};
+$('rNomear').onclick=()=>{$('rNome').value=$('cliente').value;$('rEdita').hidden=false;$('rNomear').hidden=true;$('rNome').focus()};
+$('rSalvar').onclick=()=>{S.atual=S.atual||novoId();$('cliente').value=$('rNome').value.trim();$('cliente').oninput();fecharNome()};
+$('rNome').onkeydown=e=>{if(e.key==='Enter')$('rSalvar').click()};
 
 // previa e PDF
 const itensPdf=()=>S.linhas.filter(l=>num(l.q));
@@ -337,6 +380,7 @@ $('vPdf').onclick=async()=>{
   $('vPdf').disabled=true;$('vErro').textContent='Criando o PDF…';
   try{
     arquivo=await montarPdf();
+    S.atual=S.atual||novoId();salvar();
     if(endereco)URL.revokeObjectURL(endereco);
     endereco=URL.createObjectURL(arquivo);$('vBaixar').href=endereco;$('vBaixar').download=arquivo.name;
     $('vPdf').hidden=true;$('vPronto').hidden=false;$('vErro').textContent='PDF pronto: '+arquivo.name;
@@ -356,6 +400,7 @@ window.orcamentoDaVoz=o=>{
     return{id,q:i.quantidade?String(i.quantidade).replace('.',','):'',p:'',obs:i.duvida||''};
   });
   if(!novas.length)return false;
+  S.atual=novoId();fecharNome();
   S.linhas=novas;naoEntendido=o.nao_entendido||[];
   [['cliente',o.cliente],['bairro',o.bairro],['zap',o.telefone]].forEach(([id,v])=>{$(id).value=S.campos[id]=v||''});
   linhas();salvar();abrirPrevia();return true;
@@ -365,13 +410,16 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
   return el('label',{className:'preco'},el('span',{},nome),el('span',{className:'valor'},'R$',i,el('span',{className:'un'},'/'+ITENS[id].un)));
 }))));
 $('novo').replaceChildren(...Object.keys(ITENS).map(id=>el('option',{value:id},ITENS[id].nome)));
-$('add').onclick=()=>{S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
+$('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
 ['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
 const logo=()=>{if(S.logo)$('logo').replaceChildren(el('img',{src:S.logo,alt:'Logo'}))};
 $('arquivo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.logo=r.result;logo();salvar()};r.readAsDataURL(f)};
 function ir(t){S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
-logo();linhas();ir(S.tela);
+logo();linhas();
+// o orcamento que ja estava no aparelho entra no historico
+if(!S.hist){S.hist=[];if(localStorage.getItem(KEY))S.atual=novoId()}
+ir(S.tela);
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 </script>
@@ -469,7 +517,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=14,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=15,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
