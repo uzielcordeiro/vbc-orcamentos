@@ -7,6 +7,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
 <meta name="apple-mobile-web-app-title" content="VBC">
+<script>/* so no Android: o iPhone continua com o icone dele */if(/Android/i.test(navigator.userAgent))document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.json'}))</script>
 <meta name="claude:search" content="Protótipo de app de orçamentos para calhas, rufos e pingadeiras. A pessoa cadastra os preços por largura de chapa, monta o orçamento e vê o total. Layout de celular em coluna central, com menu embaixo.">
 <style>
 :root{--azul:#173DA2;--claro:#3F8BC9;--verm:#B52D27;--laranja:#E5993C;--amarelo:#F7DB4A;--tinta:#14213D;--cinza:#4A5672;--fundo:#F2F4F8;--linha:#DDE3EF}
@@ -452,7 +453,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=11,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=12,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
