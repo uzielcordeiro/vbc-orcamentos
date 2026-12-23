@@ -73,6 +73,8 @@ audio{width:100%;margin-bottom:12px}
         <button type="button" id="cancelar">Cancelar</button>
       </div>
       <audio id="ouvir" controls playsinline hidden></audio>
+      <p id="texto" hidden style="text-align:left;background:#E8EDFA;border-radius:10px;padding:12px;margin:0 0 12px;font-size:17px"></p>
+      <button type="button" id="denovo" hidden style="margin-bottom:10px">Tentar de novo</button>
       <button data-ir="orcamento">Montar na mão</button>
     </div>
     <div class="cartao">
@@ -199,6 +201,24 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 (()=>{const $=i=>document.getElementById(i);
 let rec=null,fluxo=null,partes=[],relogio=0,tela=null,cancelado=false,ocupado=false,url='';
 const aviso=t=>$('aviso').textContent=t;
+let ultimo=null,pedido=0;
+async function transcrever(){
+  const audio=ultimo,meu=++pedido;$('denovo').hidden=true;$('texto').hidden=true;
+  if(audio.size>3e6){aviso('Áudio muito longo. Grave em partes menores.');return}
+  aviso('Transformando em texto…');
+  try{
+    const dados=await new Promise((ok,nao)=>{const f=new FileReader();f.onload=()=>ok(f.result.slice(f.result.indexOf('base64,')+7));f.onerror=nao;f.readAsDataURL(audio)});
+    const r=await fetch('api/transcrever',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:dados,tipo:audio.type})});
+    const j=await r.json().catch(()=>({}));
+    if(meu!==pedido)return;
+    if(!r.ok||!j.texto)throw new Error(j.erro||'Não consegui transformar em texto.');
+    $('texto').textContent=j.texto;$('texto').hidden=false;
+    aviso('Confira o que foi entendido. Para gravar de novo, toque no microfone.');
+  }catch(e){
+    if(meu!==pedido)return;
+    aviso(e instanceof TypeError?'Sem internet. Toque em Tentar de novo.':e.message);$('denovo').hidden=false;
+  }
+}
 function estado(gravando){
   $('gravar').classList.toggle('gravando',gravando);
   $('durante').hidden=$('tempo').hidden=!gravando;
@@ -216,7 +236,7 @@ async function gravar(){
   try{
     fluxo=await navigator.mediaDevices.getUserMedia({audio:true});
     const tipo=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
-    rec=new MediaRecorder(fluxo,tipo?{mimeType:tipo}:{});
+    rec=new MediaRecorder(fluxo,{audioBitsPerSecond:32000,...(tipo&&{mimeType:tipo})});
     partes=[];cancelado=false;
     rec.ondataavailable=e=>{if(e.data.size)partes.push(e.data)};
     rec.onstop=()=>{
@@ -224,9 +244,10 @@ async function gravar(){
       if(cancelado){aviso('Gravação cancelada. Toque no microfone para gravar.');return}
       if(!audio.size){aviso('Não saiu áudio. Grave de novo.');return}
       url=URL.createObjectURL(audio);$('ouvir').src=url;$('ouvir').hidden=false;
-      aviso('Gravado. Ouça abaixo. Para gravar de novo, toque no microfone.');
+      ultimo=audio;transcrever();
     };
     if(url){URL.revokeObjectURL(url);url='';$('ouvir').removeAttribute('src');$('ouvir').hidden=true}
+    pedido++;$('texto').hidden=$('denovo').hidden=true;
     rec.start(1000);
     const inicio=Date.now();$('tempo').textContent='0:00';
     relogio=setInterval(()=>{const s=Math.floor((Date.now()-inicio)/1000);$('tempo').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
@@ -240,12 +261,13 @@ async function gravar(){
 const parar=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
 $('gravar').onclick=gravar;
 $('enviar').onclick=parar;
+$('denovo').onclick=transcrever;
 $('cancelar').onclick=()=>{cancelado=true;parar()};
 })();
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=6,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
+(()=>{const VERSAO=7,b=document.getElementById('atualizar');let nova=0;document.querySelector('.marca small').append(' · versão '+VERSAO);
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
