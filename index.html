@@ -20,6 +20,9 @@ input,select{border:2px solid #C5CEE0;border-radius:8px;padding:8px 10px;backgro
 h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:18px;color:var(--azul)}
 .sub{margin:0 0 24px;color:var(--cinza)}
 [hidden]{display:none!important}
+input,select,textarea{font-size:16px!important}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,input,select,a{touch-action:manipulation}
 </style>
 </head>
 <body>
@@ -91,9 +94,11 @@ audio{width:100%;margin-bottom:12px}
 thead{display:none}
 table,tbody{display:block;width:100%}
 tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-areas:"n n n" "q p x" "s s s";gap:8px;align-items:center;border-top:1px solid var(--linha);padding:12px 0}
-td:nth-child(1){grid-area:n;font-weight:700}td:nth-child(2){grid-area:q}td:nth-child(3){grid-area:p}td:nth-child(4){grid-area:s}td:nth-child(5){grid-area:x;text-align:right}
+td:nth-child(1){grid-area:n;font-weight:700}td:nth-child(2){grid-area:q;white-space:nowrap}td:nth-child(3){grid-area:p}td:nth-child(4){grid-area:s}td:nth-child(5){grid-area:x;text-align:right}
 td:nth-child(3)::before{content:"R$ "}
-td input{width:72px;text-align:right}
+td input{width:64px;text-align:right}
+td:nth-child(3) input{width:80px}
+td:nth-child(3){white-space:nowrap}
 .sub2{text-align:right;font-weight:700;white-space:nowrap}
 #novo{flex:1;min-width:0}
 .tirar{border:0;color:var(--verm);padding:6px 10px}
@@ -119,11 +124,13 @@ td input{width:72px;text-align:right}
 </section>
 
 <style>
-.grupos{columns:300px;column-gap:20px}
+.grupos{columns:260px;column-gap:20px}
 .grupos .cartao{break-inside:avoid;margin-bottom:20px}
 .preco{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0}
 .valor{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .preco input{width:100px;text-align:right}
+.preco>span:first-child{min-width:0;white-space:normal}
+@media(max-width:359px){.preco input{width:76px}.un{min-width:0}nav button{font-size:13px;padding:12px 2px}main{padding:16px 10px}}
 .un{min-width:52px;color:var(--cinza)}
 </style>
 <section data-tela="precos" hidden>
@@ -433,7 +440,7 @@ $('cancelar').onclick=()=>{cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=9,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=10,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
