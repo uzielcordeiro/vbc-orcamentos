@@ -27,14 +27,18 @@ module.exports=async(req,res)=>{
   const falado=String((req.body||{}).texto||'').slice(0,6000);
   if(!falado)return erro(400,'Não chegou texto.');
   let r,d;
-  for(const modelo of ['gemini-3.8-flash','gemini-3.5-flash-lite']){
-    r=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',
-      headers:{'x-goog-api-key':chave,'Content-Type':'application/json'},
-      body:JSON.stringify({model:modelo,system_instruction:REGRAS,input:falado,
-        response_format:{type:'text',mime_type:'application/json',schema:ESQUEMA}})});
-    d=await r.json().catch(()=>({}));
-    if(![404,429,500,503].includes(r.status))break;
+  // Cada IA tem um prazo; se travar ou falhar, tenta a reserva.
+  for(const [modelo,prazo] of [['gemini-3.8-flash',12000],['gemini-3.5-flash-lite',15000]]){
+    try{
+      r=await fetch('https://generativelanguage.googleapis.com/v1beta/interactions',{method:'POST',signal:AbortSignal.timeout(prazo),
+        headers:{'x-goog-api-key':chave,'Content-Type':'application/json'},
+        body:JSON.stringify({model:modelo,system_instruction:REGRAS,input:falado,
+          response_format:{type:'text',mime_type:'application/json',schema:ESQUEMA}})});
+      d=await r.json();
+    }catch(e){console.error('Google',modelo,e.name);r=null;continue}
+    if(![404,429,500,502,503,504].includes(r.status))break;
   }
+  if(!r)return erro(504,'O Google demorou demais para responder. Toque em Tentar de novo.');
   if(!r.ok){
     console.error('Google',r.status,JSON.stringify(d).slice(0,500));
     if(r.status===429)return erro(429,'Acabou a cota grátis do Google por agora. Tente mais tarde.');
