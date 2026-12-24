@@ -260,7 +260,7 @@ td:nth-child(3){white-space:nowrap}
     <p id="lgAviso" role="status"></p>
     <input id="arquivo" type="file" accept="image/*" hidden>
     <button type="button" id="lgEscolher">🖼️ Escolher imagem</button>
-    <div id="lgDecide" hidden><button type="button" class="cheio" id="lgSalvar">✔ Salvar</button><button type="button" id="lgDesfazer">↩ Desfazer</button></div>
+    <div id="lgDecide"><button type="button" class="cheio" id="lgSalvar">✔ Salvar</button><button type="button" id="lgDesfazer">↩ Desfazer</button></div>
     <button type="button" id="lgOriginal" hidden>Voltar para a logo da VBC</button>
   </div>
 </section>
@@ -271,7 +271,7 @@ td:nth-child(3){white-space:nowrap}
 #lgAviso{margin:0 0 10px;font-size:17px;font-weight:700}#lgAviso:empty{display:none}
 #cartaoLogo button{display:block;width:100%;max-width:340px;min-height:54px;margin:10px auto 0;font-size:19px;font-weight:700}
 #lgDecide{display:flex;gap:10px;justify-content:center;max-width:340px;margin:0 auto}#lgDecide button{flex:1;min-width:0;padding:8px 4px;white-space:nowrap}@media(max-width:359px){#cartaoLogo #lgDecide button{font-size:16px}}
-#lgDecide[hidden],#cartaoLogo button[hidden]{display:none}
+#cartaoLogo button[hidden]{display:none}
 </style>
 <style>
 #aguarde{position:fixed;inset:0;z-index:70;display:flex;overflow:auto;padding:18px;background:#173DA2;color:#fff;text-align:center}
@@ -665,24 +665,33 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
 $('novo').replaceChildren(...Object.keys(ITENS).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
 ['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
-/* logo: a imagem escolhida so vale depois de Salvar */
-let logoNova='';
+/* logo: a imagem escolhida so vale depois de Salvar; Desfazer traz a anterior ('' = logo da VBC) */
+let logoNova=null;
 const logo=()=>{
-  const atual=logoNova||S.logo;
+  const atual=logoNova??S.logo;
   $('logo').replaceChildren(el('img',{src:atual||'icone.svg',alt:atual?'Logo':'VBC'}));
   $('lgVer').src=atual||'logo-vbc.png';
-  $('lgDecide').hidden=!logoNova;$('lgOriginal').hidden=!!logoNova||!S.logo;
+  $('lgOriginal').hidden=!atual;
 };
 const dizer=t=>{$('lgAviso').textContent=t};
 $('lgEscolher').onclick=()=>$('arquivo').click();
 $('arquivo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=async()=>{
   const i=await imagem(r.result);if(!i){dizer('Não consegui abrir essa imagem.');return}
   logoNova=i.dados;logo();dizer('Gostou? Toque em Salvar.');};r.readAsDataURL(f)};
-$('lgSalvar').onclick=()=>{const antes=S.logo;S.logo=logoNova;
-  try{salvar()}catch(e){S.logo=antes;dizer('Imagem grande demais. Escolha outra.');return}
-  logoNova='';logo();dizer('Logo salva ✔')};
-$('lgDesfazer').onclick=()=>{logoNova='';logo();dizer('Desfeito.')};
-$('lgOriginal').onclick=()=>{S.logo='';salvar();logo();dizer('Voltou a logo da VBC ✔')};
+$('lgSalvar').onclick=()=>{
+  if(logoNova===null||logoNova===S.logo){logoNova=null;logo();dizer('Nada novo para salvar.');return}
+  const antes=S.logo,antes2=S.logoAntes;S.logo=logoNova;S.logoAntes=antes;
+  try{salvar()}catch(e){
+    // sem espaco para guardar as duas: guarda so a nova
+    delete S.logoAntes;
+    try{salvar()}catch(e2){S.logo=antes;S.logoAntes=antes2;dizer('Imagem grande demais. Escolha outra.');return}}
+  logoNova=null;logo();dizer('Logo salva ✔')};
+$('lgDesfazer').onclick=()=>{
+  if(logoNova!==null){logoNova=null;logo();dizer('Desfeito.');return}
+  const antes=S.logoAntes??'';
+  if(antes===S.logo){dizer('Nada para desfazer.');return}
+  S.logo=S.logoAntes=antes;salvar();logo();dizer('Voltou a logo anterior ✔')};
+$('lgOriginal').onclick=()=>{logoNova='';logo();dizer(S.logo?'Gostou? Toque em Salvar.':'Desfeito.')};
 function ir(t){sairSelecao();hxSair();S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 logo();linhas();
@@ -954,7 +963,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=30,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=31,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
