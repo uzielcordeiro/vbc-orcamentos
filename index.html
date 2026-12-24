@@ -1012,6 +1012,18 @@ if(ipad){
  corpo.innerHTML='<p class="sub">Fica na tela inicial, igual aplicativo.</p><button id="inBt" type="button">INSTALAR APLICATIVO</button>';
  $('inBt').onclick=async()=>{
   if(pedido){const p=pedido;pedido=null;p.prompt();const r=await p.userChoice;if(r.outcome==='accepted')fechar();return}
+  if(Math.min(screen.width,screen.height)>=600){
+   /* v36 (pedido do dono): no tablet Android tambem sem seta, com o botao desenhado e a posicao escrita */
+   const ic=d=>'<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#1C2333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+   const tecla=(d,n)=>'<span class="tecla">'+ic(d)+'<span>'+n+'</span></span>';
+   const passo=(t,c)=>'<li><div class="lin"><div>'+t+'</div><div class="des">'+c+'</div></div></li>';
+   tela.classList.add('tablet');
+   corpo.innerHTML='<ol>'+
+    passo('Toque nos <b>3 pontinhos</b>, lá em cima, no <b>canto superior direito</b>',tecla('<circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/>','Menu'))+
+    passo('No menu que abrir, toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>',tecla('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>','Adicionar à tela inicial'))+
+    passo('Toque em <b>Instalar</b>','<span class="azul">Instalar</span>')+'</ol>';
+   return;
+  }
   corpo.innerHTML=passos(['Toque nos <b>⋮</b> aqui em cima','Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>','Toque em <b>Instalar</b>']);
   apontar(true);tela.style.paddingTop='100px';
  };
@@ -1019,7 +1031,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=35,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=36,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
