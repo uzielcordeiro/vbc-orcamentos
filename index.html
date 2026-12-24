@@ -31,9 +31,10 @@ button,input,select,a{touch-action:manipulation}
 #app{max-width:480px;margin:0 auto;min-height:100vh;padding-bottom:120px}
 aside{background:var(--azul);color:#fff;padding:18px 16px 0}
 .marca{display:flex;gap:12px;align-items:center;margin-bottom:14px}
-.logo{width:56px;height:56px;border-radius:10px;background:#fff;color:var(--azul);font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.logo{width:68px;height:68px;border-radius:16px;background:#fff;color:var(--azul);font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
 .logo img{width:100%;height:100%;object-fit:contain}
-.logo.vbc{width:68px;height:68px;border:3px solid #fff;border-radius:16px;background:none}
+.logo.vbc{border:3px solid #fff;background:none}
+#marcaNome{min-width:0;overflow-wrap:anywhere}
 .faixa{height:5px;margin:0 -16px;background:linear-gradient(90deg,var(--verm) 25%,var(--laranja) 0 50%,var(--amarelo) 0 75%,var(--claro) 0)}
 nav{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,auto);background:#fff;border-top:1px solid var(--linha);gap:4px;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
 nav button{border:0;background:transparent;color:var(--cinza);font-size:15px;padding:12px 6px;min-height:52px;white-space:nowrap}
@@ -43,7 +44,7 @@ main{padding:20px 16px}
 </style>
 <div id="app">
 <aside>
-  <div class="marca"><div class="logo vbc" id="logo"><img src="apple-touch-icon-v3.png" alt="VBC Calhas"></div><div><strong>VBC Calhas</strong><br><small>e Multisserviços</small></div></div>
+  <div class="marca"><div class="logo vbc" id="logo"><img src="apple-touch-icon-v3.png" alt="VBC Calhas"></div><div id="marcaNome"><strong>VBC Calhas</strong><br><small>e Multisserviços</small></div></div>
   <div class="faixa"></div>
   <nav>
     <button data-ir="inicio">Início</button>
@@ -290,7 +291,7 @@ td:nth-child(3){white-space:nowrap}
 .gg em{display:block;margin-top:4px;font-style:normal;font-size:22px;font-weight:800;color:#B52D27}
 @media(orientation:landscape) and (max-height:520px){
 #app{max-width:700px;padding-bottom:76px}
-aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo,.logo.vbc{width:34px;height:34px}.logo.vbc{border-width:2px;border-radius:9px}.marca br{display:none}.marca small{margin-left:6px}
+aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo,.logo.vbc{width:34px;height:34px;border-radius:9px}.logo.vbc{border-width:2px}.marca br{display:none}.marca small{margin-left:6px}
 nav{max-width:700px;padding:4px 10px calc(4px + env(safe-area-inset-bottom))}nav button{min-height:44px;padding:6px}
 main{padding:8px 16px}h1{font-size:20px;margin:0}.sub{margin-bottom:8px}.cartao{padding:12px}
 .mic{width:72px;height:72px;margin-bottom:8px}.mic svg{width:34px;height:34px}
@@ -571,7 +572,7 @@ async function montarPdf(){
   const L=120,A=170,M=7,D=L-M;
   const d=new window.jspdf.jsPDF({unit:'mm',format:[L,A],compress:true});
   const empresa=$('empresa').value||'Orçamento';
-  const origem=S.logo||(/vbc/i.test(empresa)?'logo-vbc.png':'');
+  const origem=S.logo||'logo-vbc.png';
   const logo=origem&&await imagem(origem);
   const preto='#000000',azul='#173DA2',dir={align:'right'};
   const fonte=tam=>d.setFont('helvetica','bold').setFontSize(tam);
@@ -674,7 +675,13 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
 }))));
 $('novo').replaceChildren(...Object.keys(ITENS).filter(id=>!OUTROS.includes(id)).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
-['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
+['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;if(id==='empresa')nomeTopo();somar();salvar()}});
+/* o nome do topo e o do campo Empresa; vazio ou o nome de fabrica = as duas linhas da VBC */
+function nomeTopo(){
+  const n=$('empresa').value.trim();
+  $('marcaNome').replaceChildren(...(!n||n==='VBC Calhas e Multisserviços'?[el('strong',{},'VBC Calhas'),el('br'),el('small',{},'e Multisserviços')]:[el('strong',{},n)]));
+}
+nomeTopo();
 /* logo: a imagem escolhida so vale depois de Salvar; Desfazer traz a anterior ('' = logo da VBC) */
 let logoNova=null;
 const logo=()=>{
@@ -1031,7 +1038,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=36,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=37,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
