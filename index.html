@@ -292,6 +292,7 @@ e Multisserviços</textarea></label>
 #aguarde h2{color:#fff;font-size:42px;margin:0 0 10px}
 #aguarde p{font-size:23px;font-weight:700;margin:0 0 16px}
 #agEtapa{color:#F7DB4A}
+#aguarde #agVolta{margin:20px 0 0}#aguarde button.fraco{background:none;color:#fff}
 #aguarde button{display:block;width:100%;min-height:60px;margin-top:12px;font-size:21px;border-color:#fff}
 .gg{margin:12px 0;padding:12px;border:2px dashed #8A93A8;border-radius:16px;background:#F2F4F8;font-size:17px;font-weight:600;cursor:pointer}
 .gg i{display:block;margin-top:8px;padding:12px 8px;border-radius:30px;background:#DDE3EF;color:#6B7385;font-style:normal}
@@ -317,6 +318,7 @@ main{padding:8px 16px}h1{font-size:20px;margin:0}.sub{margin-bottom:8px}.cartao{
   <p id="agCalma">Não precisa apertar nada.<br>Leva alguns segundos.</p>
   <button type="button" id="agDenovo" hidden>Tentar de novo</button>
   <button type="button" id="agMao" hidden>Montar na mão</button>
+  <p id="agVolta" hidden>Amanhã ela volta.</p>
   <button type="button" id="agVoltar" hidden>Voltar</button>
 </div></div>
 </div>
@@ -897,7 +899,7 @@ async function chamar(rota,corpo){
     if(e.name==='TimeoutError'||e.name==='AbortError')throw new Error('O servidor demorou demais. Toque em Tentar de novo.');
     throw e;
   }
-  if(!r.ok)throw new Error(j.erro||'Não consegui falar com o servidor.');
+  if(!r.ok)throw Object.assign(new Error(j.erro||'Não consegui falar com o servidor.'),{acabou:j.acabou});
   return j;
 }
 let agRelogio=0;
@@ -905,6 +907,7 @@ function espera(etapa){
   clearTimeout(agRelogio);
   $('agTitulo').textContent='AGUARDE…';$('agEtapa').textContent=etapa;
   $('agRoda').hidden=$('agCalma').hidden=false;
+  $('agVolta').hidden=true;$('agVoltar').classList.remove('fraco');
   $('agDenovo').hidden=$('agMao').hidden=$('agVoltar').hidden=true;
   $('aguarde').hidden=false;
   agRelogio=setTimeout(()=>$('agVoltar').hidden=false,30000);
@@ -915,6 +918,14 @@ function esperaErro(){
   $('agTitulo').textContent='Não deu certo';$('agEtapa').textContent='';
   $('agRoda').hidden=$('agCalma').hidden=true;
   $('agDenovo').hidden=$('agMao').hidden=$('agVoltar').hidden=false;
+}
+/* Google e reserva sem limite: avisa e leva para montar na mao */
+function semVozHoje(){
+  clearTimeout(agRelogio);
+  $('agTitulo').textContent='A voz acabou por hoje.';$('agEtapa').textContent='Toque em Montar na mão.';
+  $('agRoda').hidden=$('agCalma').hidden=$('agDenovo').hidden=true;
+  $('agMao').hidden=$('agVolta').hidden=$('agVoltar').hidden=false;
+  $('agVoltar').classList.add('fraco');$('aguarde').hidden=false;
 }
 function sairDaEspera(){pedido++;esperaFim();$('denovo').hidden=false;aviso('Toque em Tentar de novo ou no microfone para gravar.')}
 $('agVoltar').onclick=sairDaEspera;
@@ -947,6 +958,7 @@ async function transcrever(tentativa=0){
   }catch(e){
     if(meu!==pedido)return;
     console.error(e);
+    if(e.acabou){semVozHoje();return}
     if(!tentativa&&!/cota/i.test(e.message)){
       espera('Tentando de novo…');await new Promise(r=>setTimeout(r,3000));
       if(meu===pedido)transcrever(1);
@@ -1165,7 +1177,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=43,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=44,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
