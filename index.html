@@ -247,7 +247,7 @@ td:nth-child(3){white-space:nowrap}
 </section>
 
 <section data-tela="perfil" hidden>
-  <h1>Perfil</h1><p class="sub">Dados que vão sair no orçamento.</p>
+  <h1>Perfil</h1><p class="sub">Dados que irão sair no seu orçamento em PDF.</p>
   <div class="cartao">
     <div class="campos">
       <label>Seu nome<input id="nome" value="Valdemir Botelho"></label>
@@ -351,7 +351,7 @@ a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radi
 const G=[['Calha beiral',[30,40]],['Calha interna',[50,60,70]],['Rufo',[30,35,120]],['Pingadeira',[30,35]],['Rufo pingadeira',[50,60,70]],['Condutor',[35,40,50]],['Revestimento (parede)',[120]]];
 const ITENS={},GRUPOS=G.map(([n,l])=>[n,l.map(w=>{const id=n+' '+w;ITENS[id]={nome:n+' · chapa '+w,curto:'Chapa '+w,un:'m'};return id})]);
 const OUTROS=[['Suporte de calha','un'],['Cola PU','un'],['Parafuso','un'],['Mão de obra','serviço']].map(([n,un])=>{ITENS[n]={nome:n,curto:n,un};return n});
-GRUPOS.push(['Outros',OUTROS]);
+/* v35 (pedido do dono): o grupo "Outros" saiu das listas; os nomes ficam so para abrir orcamento antigo */
 const CHAMINE='Chaminé de zinco',MOLDURADA='Pingadeira moldurada';
 const SERVICOS=[['Retirar calha velha, remover e recolocar telhas','m'],[CHAMINE,'serviço'],[MOLDURADA,'m'],['Remoção de telhado','m'],['Instalação de telhas novas','m'],['Instalação de gesso estruturado','m'],['Instalação de gesso aramado','m']].map(([n,un])=>{ITENS[n]={nome:n,curto:n,un};return n});
 GRUPOS.push(['Serviços',SERVICOS]);
@@ -360,9 +360,8 @@ for(const t of ['estruturado','aramado']){const i=ITENS['Instalação de gesso '
 const PADRAO={'Calha beiral 30':'80','Rufo 30':'50','Pingadeira 30':'40','Rufo 35':'55','Pingadeira 35':'45','Calha beiral 40':'80','Condutor 40':'70','Calha interna 50':'80','Rufo pingadeira 50':'70','Calha interna 60':'80','Rufo pingadeira 60':'80','Calha interna 70':'90','Rufo pingadeira 70':'90','Revestimento (parede) 120':'120','Rufo 120':'120','Condutor 35':'65','Condutor 50':'80','Retirar calha velha, remover e recolocar telhas':'120','Chaminé de zinco':'350','Pingadeira moldurada':'120','Remoção de telhado':'15','Instalação de telhas novas':'35','Instalação de gesso estruturado':'120','Instalação de gesso aramado':'100'};
 const BLOCOS=[30,35,40,50,60,70,120].map(c=>['Produtos · Chapa '+c,G.filter(([,l])=>l.includes(c)).map(([n])=>[n+' '+c,n])]);
 BLOCOS.push(['Serviços',SERVICOS.map(n=>[n,n===CHAMINE?n+' (a partir de)':ITENS[n].nome])]);
-BLOCOS.push(['Outros',OUTROS.map(n=>[n,n])]);
 const KEY='vbc-prototipo-1';
-let S={precos:{},campos:{},logo:'',tela:'inicio',linhas:[['Calha beiral 30','13'],['Suporte de calha','4'],['Cola PU',''],['Parafuso',''],['Mão de obra','1']].map(([id,q])=>({id,q,p:''}))};
+let S={precos:{},campos:{},logo:'',tela:'inicio',linhas:[['Calha beiral 30','13']].map(([id,q])=>({id,q,p:''}))};
 function boot(dados){
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(dados&&dados.linhas)S=dados;
@@ -381,6 +380,9 @@ const real=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const el=(t,a={},...f)=>{const e=Object.assign(document.createElement(t),a);e.append(...f);return e};
 const preco=l=>num(l.p!==''?l.p:(S.precos[l.id]||''));
 // chamine sem valor informado: mostra "a partir de" e pede a visita
+// itens de "Outros" sem preco somem; com preco ficam, para nao mudar total de orcamento ja feito
+const semOutros=ls=>ls.filter(l=>!OUTROS.includes(l.id)||preco(l)>0);
+S.linhas=semOutros(S.linhas);
 const aPartir=l=>l.id===CHAMINE&&l.p===''&&num(l.q)>0;
 const temAPartir=()=>S.linhas.some(aPartir);
 const rotuloTotal=()=>temAPartir()?'Total a partir de':'Total';
@@ -406,7 +408,7 @@ function problemas(l){
 function linhas(){
   $('linhas').replaceChildren(...S.linhas.map((l,i)=>{
     const item=el('select',{ariaLabel:'Item',onchange:()=>{l.id=item.value;l.p='';l.obs='';linhas();salvar()}},
-      ...[...new Set([l.id,...Object.keys(ITENS)])].map(id=>el('option',{value:id},info(id).nome)));
+      ...[...new Set([l.id,...Object.keys(ITENS).filter(id=>!OUTROS.includes(id))])].map(id=>el('option',{value:id},info(id).nome)));
     item.value=l.id;item.style.width='100%';
     const q=el('input',{value:l.q,inputMode:'decimal',ariaLabel:'Quantidade de '+info(l.id).nome,oninput:()=>{l.q=q.value;l.obs='';somar();salvar()}});
     const p=el('input',{value:l.p,inputMode:'decimal',placeholder:S.precos[l.id]||'0,00',ariaLabel:'Preço de '+info(l.id).nome,oninput:()=>{l.p=p.value;somar();salvar()}});
@@ -510,7 +512,7 @@ function por(campos){CAMPOS.forEach(c=>{$(c).value=S.campos[c]=campos[c]||''})}
 function abrirSalvo(h){
   S.atual=h.id;naoEntendido=[];
   // mantem o preco da epoca se a tabela mudou depois
-  S.linhas=h.linhas.map(({v,...l})=>{if(l.p===''&&l.id!==CHAMINE&&v&&v!==num(S.precos[l.id]||''))l.p=String(v).replace('.',',');return l});
+  S.linhas=semOutros(h.linhas.map(({v,...l})=>{if(l.p===''&&l.id!==CHAMINE&&v&&v!==num(S.precos[l.id]||''))l.p=String(v).replace('.',',');return l}));
   por(h.campos);linhas();salvar();abrirPrevia();
 }
 $('hNovo').onclick=()=>{S.atual=novoId();S.linhas=[];naoEntendido=[];por({});linhas();ir('orcamento')};
@@ -670,7 +672,7 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
   const i=el('input',{value:S.precos[id]||'',placeholder:'0,00',inputMode:'decimal',ariaLabel:'Preço de '+ITENS[id].nome,oninput:()=>{S.precos[id]=i.value;salvar();linhas()}});
   return el('label',{className:'preco'},el('span',{},nome),el('span',{className:'valor'},'R$',i,el('span',{className:'un'},'/'+ITENS[id].un)));
 }))));
-$('novo').replaceChildren(...Object.keys(ITENS).map(id=>el('option',{value:id},ITENS[id].nome)));
+$('novo').replaceChildren(...Object.keys(ITENS).filter(id=>!OUTROS.includes(id)).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
 ['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
 /* logo: a imagem escolhida so vale depois de Salvar; Desfazer traz a anterior ('' = logo da VBC) */
@@ -959,6 +961,16 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 #inNao{margin-top:18px;background:none;border:0;font:600 19px system-ui,sans-serif;color:#173DA2;text-decoration:underline;padding:12px}
 #inSeta{position:fixed;right:18px;font-size:80px;line-height:1;font-weight:900;color:#B52D27;animation:inPula 1s infinite alternate;pointer-events:none}
 @keyframes inPula{to{transform:translateY(12px)}}
+#instalar.tablet{padding:12px 24px 24px}
+#instalar.tablet img{width:84px;height:84px;margin-top:0;border-radius:18px}
+#instalar.tablet ol{max-width:700px}
+#instalar.tablet .lin{flex:1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+#instalar.tablet .lin>div:first-child{flex:1 1 230px}
+#instalar.tablet small{display:block;font-size:16px;margin-top:4px}
+#instalar.tablet .des{flex:0 1 300px;display:flex;flex-direction:column;gap:8px}
+#instalar.tablet .tecla{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid #C9D2E6;border-radius:12px;padding:8px 14px;font-weight:700;color:#1C2333}
+#instalar.tablet .tecla svg{flex:none}
+#instalar.tablet .azul{background:#0A7AFF;color:#fff;font-weight:700;font-size:21px;border-radius:24px;padding:10px 28px;text-align:center}
 @media (max-height:650px){#instalar{padding:12px 16px 84px}#instalar img{width:72px;height:72px;border-radius:16px;margin-top:0}#instalar h2{font-size:22px;margin-top:8px}#instalar li{font-size:17px;padding:8px;margin-top:6px}#inSeta{font-size:46px;right:12px}}
 </style>
 <div id="instalar" hidden role="dialog" aria-label="Instalar o app">
@@ -982,7 +994,17 @@ if(app||visto||!(ios||android))return;
 const passos=l=>'<ol>'+l.map(t=>'<li><span>'+t+'</span></li>').join('')+'</ol>';
 const apontar=emCima=>{seta.hidden=false;seta.textContent=emCima?'\u2191':'\u2193';seta.style[emCima?'top':'bottom']='calc(8px + env(safe-area-inset-'+(emCima?'top':'bottom')+'))'};
 const fim=['Toque em <b>Adicionar à Tela de Início</b>','Toque em <b>Adicionar</b>'];
-if(ios){
+if(ipad){
+ /* v35 (pedido do dono): no tablet nao tem seta; cada passo diz onde tocar e mostra o botao */
+ const ic=d=>'<svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="#1C2333" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+ const tecla=(d,n)=>'<span class="tecla">'+ic(d)+'<span>'+n+'</span></span>';
+ const passo=(t,c)=>'<li><div class="lin"><div>'+t+'</div><div class="des">'+c+'</div></div></li>';
+ tela.classList.add('tablet');
+ corpo.innerHTML='<ol>'+
+  passo('Toque em <b>Compartilhar</b>, lá em cima, no <b>canto superior direito</b>',tecla('<path d="M8 8H6.5A1.5 1.5 0 0 0 5 9.5v10A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-10A1.5 1.5 0 0 0 17.5 8H16"/><path d="M12 15V3M8 6.5l4-4 4 4"/>','Compartilhar'))+
+  passo('Toque em <b>Adicionar à Tela de Início</b><small>Não apareceu? Toque antes em <b>Ver Mais</b></small>',tecla('<path d="M5 9l7 7 7-7"/>','Ver Mais')+tecla('<rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/>','Adicionar à Tela de Início'))+
+  passo('Toque em <b>Adicionar</b>, no <b>canto superior direito</b> da janela','<span class="azul">Adicionar</span>')+'</ol>';
+}else if(ios){
  const emCima=ipad||/CriOS|EdgiOS|FxiOS/.test(ua);
  corpo.innerHTML=passos(emCima?['Toque em <b>Compartilhar</b> (quadrado com seta), aqui em cima',...fim]:['Toque nos <b>•••</b> ou no <b>quadrado com seta</b>, aqui embaixo','Toque em <b>Compartilhar</b>, se aparecer',...fim]);
  apontar(emCima);if(emCima)tela.style.paddingTop='100px';
@@ -997,7 +1019,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=34,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=35,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
