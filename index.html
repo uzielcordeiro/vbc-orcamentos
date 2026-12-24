@@ -863,8 +863,58 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 @media(min-width:600px) and (min-height:521px){#seta svg{width:110px;height:110px}#seta span{font-size:28px}#seta strong{max-width:520px;margin:12px auto 0;font-size:32px}}
 @media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
 </style>
+<style>
+#instalar{position:fixed;inset:0;z-index:40;background:#fff;overflow:auto;text-align:center;color:#14213D;padding:24px 24px 110px}
+#instalar[hidden]{display:none}
+#instalar img{width:130px;height:130px;border-radius:30px;margin-top:2vh}
+#instalar h2{font-size:28px;margin:14px 0 0;line-height:1.2;color:#14213D}
+#instalar .sub{font-size:19px;margin:12px 0 0}
+#instalar ol{list-style:none;padding:0;margin:16px auto 0;max-width:420px;counter-reset:p}
+#instalar li{counter-increment:p;display:flex;gap:12px;align-items:center;text-align:left;background:#EEF2FB;border-radius:14px;padding:12px;margin-top:10px;font-size:19px;line-height:1.3}
+#instalar li::before{content:counter(p);flex:none;width:36px;height:36px;border-radius:18px;background:#173DA2;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center}
+#inBt{display:block;width:100%;max-width:420px;margin:32px auto 0;background:#173DA2;color:#fff;font:800 22px system-ui,sans-serif;padding:22px 0;border:0;border-radius:16px}
+#inNao{margin-top:18px;background:none;border:0;font:600 19px system-ui,sans-serif;color:#173DA2;text-decoration:underline;padding:12px}
+#inSeta{position:fixed;right:18px;font-size:80px;line-height:1;font-weight:900;color:#B52D27;animation:inPula 1s infinite alternate;pointer-events:none}
+@keyframes inPula{to{transform:translateY(12px)}}
+@media (max-height:650px){#instalar{padding:12px 16px 84px}#instalar img{width:72px;height:72px;border-radius:16px;margin-top:0}#instalar h2{font-size:22px;margin-top:8px}#instalar li{font-size:17px;padding:8px;margin-top:6px}#inSeta{font-size:46px;right:12px}}
+</style>
+<div id="instalar" hidden role="dialog" aria-label="Instalar o app">
+<img src="apple-touch-icon-v3.png" alt="VBC Calhas">
+<h2>Instale o app<br>VBC Calhas</h2>
+<div id="inCorpo"></div>
+<button id="inNao" type="button">Agora não</button>
+<div id="inSeta" aria-hidden="true" hidden></div>
+</div>
+<script>(()=>{
+const ua=navigator.userAgent,toque=navigator.maxTouchPoints>1;
+const ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&toque),ios=ipad||/iPhone|iPod/.test(ua);
+const android=/Android/i.test(ua)||(/Linux/.test(ua)&&!/CrOS/.test(ua)&&toque);
+const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const $=i=>document.getElementById(i),tela=$('instalar'),corpo=$('inCorpo'),seta=$('inSeta');
+let pedido=null,visto=false;try{visto=!!localStorage.getItem('vbc-instalar')}catch(e){}
+const fechar=()=>{tela.hidden=true;try{localStorage.setItem('vbc-instalar','1')}catch(e){}};
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();pedido=e});
+addEventListener('appinstalled',fechar);
+if(app||visto||!(ios||android))return;
+const passos=l=>'<ol>'+l.map(t=>'<li><span>'+t+'</span></li>').join('')+'</ol>';
+const apontar=emCima=>{seta.hidden=false;seta.textContent=emCima?'\u2191':'\u2193';seta.style[emCima?'top':'bottom']='calc(8px + env(safe-area-inset-'+(emCima?'top':'bottom')+'))'};
+const fim=['Toque em <b>Adicionar à Tela de Início</b>','Toque em <b>Adicionar</b>'];
+if(ios){
+ const emCima=ipad||/CriOS|EdgiOS|FxiOS/.test(ua);
+ corpo.innerHTML=passos(emCima?['Toque em <b>Compartilhar</b> (quadrado com seta), aqui em cima',...fim]:['Toque nos <b>•••</b> ou no <b>quadrado com seta</b>, aqui embaixo','Toque em <b>Compartilhar</b>, se aparecer',...fim]);
+ apontar(emCima);if(emCima)tela.style.paddingTop='100px';
+}else{
+ corpo.innerHTML='<p class="sub">Fica na tela inicial, igual aplicativo.</p><button id="inBt" type="button">INSTALAR APLICATIVO</button>';
+ $('inBt').onclick=async()=>{
+  if(pedido){const p=pedido;pedido=null;p.prompt();const r=await p.userChoice;if(r.outcome==='accepted')fechar();return}
+  corpo.innerHTML=passos(['Toque nos <b>⋮</b> aqui em cima','Toque em <b>Adicionar à tela inicial</b> ou <b>Instalar app</b>','Toque em <b>Instalar</b>']);
+  apontar(true);tela.style.paddingTop='100px';
+ };
+}
+$('inNao').onclick=fechar;tela.hidden=false;
+})();</script>
 <script>
-(()=>{const VERSAO=27,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=28,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
