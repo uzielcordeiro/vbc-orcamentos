@@ -13,10 +13,12 @@
 :root{--azul:#173DA2;--claro:#3F8BC9;--verm:#B52D27;--laranja:#E5993C;--amarelo:#F7DB4A;--tinta:#14213D;--cinza:#4A5672;--fundo:#F2F4F8;--linha:#DDE3EF}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui,sans-serif;background:var(--fundo);color:var(--tinta)}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border-radius:10px;border:2px solid var(--azul);background:#fff;color:var(--azul);font-weight:700;padding:10px 16px;min-height:44px}
 button.cheio{background:var(--azul);color:#fff}
-input,select{border:2px solid #C5CEE0;border-radius:8px;padding:8px 10px;background:#fff;min-height:42px;max-width:100%}
+input,select,textarea{border:2px solid #C5CEE0;border-radius:8px;padding:8px 10px;background:#fff;min-height:42px;max-width:100%}
+textarea{width:100%;resize:none;line-height:1.5}
+.dicaLinha{margin:-6px 0 0;font-size:15px;font-weight:700;color:#173DA2}
 .cartao{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:20px}
 h1{margin:0 0 4px;font-size:28px}h2{margin:0 0 12px;font-size:18px;color:var(--azul)}
 .sub{margin:0 0 24px;color:var(--cinza)}
@@ -252,8 +254,9 @@ td:nth-child(3){white-space:nowrap}
   <div class="cartao">
     <div class="campos">
       <label>Seu nome<input id="nome" value="Valdemir Botelho"></label>
-      <label>Nome da empresa<input id="empresa" value="VBC Calhas"></label>
-      <label>Linha de baixo (opcional)<input id="empresa2" value="e Multisserviços"></label>
+      <label>Nome da empresa<textarea id="empresa" rows="2" enterkeyhint="enter">VBC Calhas
+e Multisserviços</textarea></label>
+      <p class="dicaLinha">↵ A tecla de descer linha do teclado passa para a linha de baixo</p>
       <div id="cores"></div>
       <label>WhatsApp<input id="fone" value="(69) 99277-0815"></label>
       <label>Cidade<input id="cidade" value="Porto Velho - RO"></label>
@@ -727,13 +730,16 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
 }))));
 $('novo').replaceChildren(...Object.keys(ITENS).filter(id=>!OUTROS.includes(id)).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
-/* v38: o nome virou dois campos; quem ja tinha o nome salvo passa para eles */
-if(S.campos.empresa!==undefined&&S.campos.empresa2===undefined){
-  if(S.campos.empresa.trim()==='VBC Calhas e Multisserviços'){S.campos.empresa='VBC Calhas';S.campos.empresa2='e Multisserviços'}else S.campos.empresa2='';
+/* v39: o nome e uma caixa so, com duas linhas; junta o que a v38 guardava em dois campos */
+if(S.campos.empresa!==undefined||S.campos.empresa2!==undefined){
+  let a=S.campos.empresa===undefined?'VBC Calhas':S.campos.empresa,b=S.campos.empresa2;
+  if(b===undefined&&a.trim()==='VBC Calhas e Multisserviços'){a='VBC Calhas';b='e Multisserviços'}
+  S.campos.empresa=b&&b.trim()?a.trim()+'\n'+b.trim():a;delete S.campos.empresa2;
 }
-['cliente','bairro','zap','nome','empresa','empresa2','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;if(id.startsWith('empresa')){nomeTopo();pintar()}if(CAMPOS.includes(id))salvo(false);somar();salvar()}});
-/* o nome do topo sao os campos Nome da empresa e Linha de baixo */
-function partesNome(){const a=$('empresa').value.trim();return a?[a,$('empresa2').value.trim()]:['VBC Calhas','e Multisserviços']}
+['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{if(id==='empresa')duasLinhas(e);S.campos[id]=e.value;if(id.startsWith('empresa')){nomeTopo();pintar()}if(CAMPOS.includes(id))salvo(false);somar();salvar()}});
+/* o nome do topo e a caixa Nome da empresa; so existem duas linhas */
+function duasLinhas(e){const [a,...r]=e.value.split('\n');if(r.length<2)return;const i=e.selectionStart;e.value=a+'\n'+r.join(' ');e.selectionStart=e.selectionEnd=Math.min(i,e.value.length)}
+function partesNome(){const [a,...r]=$('empresa').value.trim().split('\n');return a?[a.trim(),r.join(' ').trim()]:['VBC Calhas','e Multisserviços']}
 const nomeEmNos=()=>{const [a,b]=partesNome();return[el('strong',{},a),...(b?[el('br'),el('small',{},b)]:[])]};
 function nomeTopo(){$('marcaNome').replaceChildren(...nomeEmNos())}
 /* cores (v38): fundo = topo do app e caixas do PDF; nome = letras do nome da empresa */
@@ -1145,7 +1151,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=38,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=39,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
