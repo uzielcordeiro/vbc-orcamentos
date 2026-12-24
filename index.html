@@ -152,7 +152,7 @@ audio{width:100%;margin-bottom:12px}
 <style>
 .titLinha{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.titLinha h2{margin:0;min-width:0}
 #rEditar,.edit{flex:none;min-height:46px;padding:0 14px;font-size:16px;font-weight:800;white-space:nowrap}
-#lxAbrir{flex:none;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border:1.5px solid #E7C4C2;background:#FDF3F2;color:#B52D27;border-radius:10px}
+#lxAbrir,#hxAbrir{flex:none;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border:1.5px solid #E7C4C2;background:#FDF3F2;color:#B52D27;border-radius:10px}
 .item2{border-top:1px solid var(--linha);padding:4px 0 10px}.item2 .salvo{border-top:0;padding:8px 0}
 .item2 .pe{display:flex;align-items:center;justify-content:space-between;gap:8px}.item2 .pe small{font-size:15px;color:var(--cinza)}
 [data-tela=inicio].apagando>:not(h1):not(#selecao){display:none}
@@ -161,7 +161,14 @@ audio{width:100%;margin-bottom:12px}
 .marca2 span{flex:1;min-width:0;overflow-wrap:anywhere}.marca2 small{display:block;font-size:15px;font-weight:400;color:var(--cinza)}.marca2 strong{white-space:nowrap}
 .marca2.todos{border-top:0;background:#E8EDFA;border-radius:10px;padding:14px 12px;margin-bottom:6px}
 .lxBotoes{display:flex;gap:10px;margin-top:14px}.lxBotoes button{flex:1;min-height:58px;font-size:19px;font-weight:800;border-radius:12px}
-#lxApagar{background:#B52D27;border-color:#B52D27;color:#fff}#lxApagar:disabled{opacity:.45}
+#lxApagar,#hxApagar,#hxSim{background:#B52D27;border-color:#B52D27;color:#fff}#lxApagar:disabled,#hxApagar:disabled{opacity:.45}
+#hxAbrir[hidden]{display:none}#hxAbrir{background:#B52D27;border-color:#B52D27;color:#fff}
+.titLinha h1{margin:0;min-width:0;font-size:clamp(19px,5.6vw,26px)}
+[data-tela=historico].apagando>.sub,[data-tela=historico].apagando #hxAbrir,[data-tela=historico].apagando #hsBusca,[data-tela=historico].apagando #hsLista{display:none}
+#hxConfirma{position:fixed;inset:0;z-index:50;background:rgba(10,20,50,.75);display:flex;overflow:auto;padding:22px}#hxConfirma[hidden]{display:none}
+#hxConfirma>div{margin:auto;width:100%;max-width:420px;background:#fff;border-radius:18px;padding:22px;text-align:center}
+#hxConfirma h2{margin:0;font-size:25px;line-height:1.2}#hxConfirma p{font-size:19px}
+#hxConfirma button{display:block;width:100%;min-height:58px;margin-top:10px;font-size:20px;font-weight:800;border-radius:12px}
 #hsBusca{width:100%;box-sizing:border-box;min-height:50px;font-size:18px;padding:0 14px;margin-bottom:12px}
 .mes,.dia{display:flex;justify-content:space-between;gap:10px;font-weight:800}
 .mes{background:#173DA2;color:#fff;border-radius:10px;padding:11px 14px;margin:10px 0 8px;font-size:18px}
@@ -172,9 +179,19 @@ audio{width:100%;margin-bottom:12px}
 .venc{font-size:13px;color:#fff;background:#B52D27;border-radius:8px;padding:2px 7px;margin-left:6px}
 </style>
 <section data-tela="historico" hidden>
-  <h1>Histórico de orçamentos</h1><p class="sub">Todos os orçamentos, por mês e dia.</p>
+  <div class="titLinha"><h1>Histórico de orçamentos</h1><button type="button" id="hxAbrir" aria-label="Apagar do histórico"></button></div><p class="sub">Todos os orçamentos, por mês e dia.</p>
   <input id="hsBusca" type="search" placeholder="Buscar por nome ou bairro" aria-label="Buscar por nome ou bairro">
   <div id="hsLista"></div>
+  <div id="hxSelecao" hidden>
+    <div class="cartao">
+      <label class="marca2 todos"><input type="checkbox" id="hxTodos"><span>Selecionar todos</span></label>
+      <div id="hxLista"></div>
+    </div>
+    <div class="lxBotoes" style="flex-direction:column"><button type="button" id="hxApagar" disabled>Apagar</button><button type="button" id="hxCancelar">Cancelar</button></div>
+  </div>
+  <div id="hxConfirma" hidden role="alertdialog" aria-labelledby="hxPergunta">
+    <div><h2 id="hxPergunta"></h2><p id="hxAviso"></p><button type="button" id="hxSim">SIM, APAGAR</button><button type="button" id="hxNao">Não, voltar</button></div>
+  </div>
 </section>
 
 <style>
@@ -413,7 +430,7 @@ function listar(){
     el('div',{className:'pe'},el('small',{},h.data),el('button',{type:'button',className:'edit',onclick:()=>editarNome(h)},'✏️ Editar'))))
     :[el('p',{className:'sub'},'Nenhum outro orçamento aqui.')]));
   const tem=S.linhas.some(l=>num(l.q));
-  $('rEditar').hidden=!tem;$('lxAbrir').hidden=!(S.hist||[]).some(h=>!h.oculto);
+  $('rEditar').hidden=!tem;$('lxAbrir').hidden=!(S.hist||[]).some(h=>!h.oculto);$('hxAbrir').hidden=!(S.hist||[]).length;
   historico();
 }
 const semAcento=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -455,6 +472,29 @@ $('lxApagar').onclick=()=>{
   const ids=new Set(marcas().filter(c=>c.checked).map(c=>c.value)),atual=ids.has(S.atual);
   S.hist.forEach(h=>{if(ids.has(h.id))h.oculto=true});
   sairSelecao();
+  if(atual){S.atual='';S.linhas=[];naoEntendido=[];por({});linhas()}
+  salvar();
+};
+/* Historico: apagar de vez, todos ou so os escolhidos, sempre com confirmacao */
+const hxMarcas=()=>[...$('hxLista').querySelectorAll('input')],hxEscolhidos=()=>hxMarcas().filter(c=>c.checked);
+function hxContar(){const n=hxEscolhidos().length;$('hxApagar').disabled=!n;$('hxApagar').textContent=n?'APAGAR ('+n+')':'Apagar';$('hxTodos').checked=!!n&&n===hxMarcas().length}
+function hxSair(){$('hxConfirma').hidden=true;$('hxSelecao').hidden=true;document.querySelector('[data-tela=historico]').classList.remove('apagando')}
+$('hxAbrir').innerHTML=lixeira;
+$('hxAbrir').onclick=()=>{
+  const chave=h=>h.data.split('/').reverse().join('');
+  $('hxLista').replaceChildren(...[...(S.hist||[])].sort((a,b)=>chave(b).localeCompare(chave(a))).map(h=>el('label',{className:'marca2'},
+    el('input',{type:'checkbox',value:h.id,onchange:hxContar}),el('span',{},nomeDe(h),el('small',{},h.data)),el('strong',{},valorDe(h)))));
+  $('hxTodos').checked=false;hxContar();$('hxSelecao').hidden=false;document.querySelector('[data-tela=historico]').classList.add('apagando');scrollTo(0,0);
+};
+$('hxTodos').onchange=()=>{hxMarcas().forEach(c=>c.checked=$('hxTodos').checked);hxContar()};
+$('hxCancelar').onclick=hxSair;
+$('hxApagar').onclick=()=>{const n=hxEscolhidos().length;$('hxPergunta').textContent='Apagar '+conta(n)+'?';
+  $('hxAviso').textContent=(n===1?'Ele some':'Eles somem')+' de vez, não dá para voltar.';$('hxConfirma').hidden=false};
+$('hxNao').onclick=()=>$('hxConfirma').hidden=true;
+$('hxSim').onclick=()=>{
+  const ids=new Set(hxEscolhidos().map(c=>c.value)),atual=ids.has(S.atual);
+  S.hist=S.hist.filter(h=>!ids.has(h.id));
+  hxSair();
   if(atual){S.atual='';S.linhas=[];naoEntendido=[];por({});linhas()}
   salvar();
 };
@@ -643,7 +683,7 @@ $('lgSalvar').onclick=()=>{const antes=S.logo;S.logo=logoNova;
   logoNova='';logo();dizer('Logo salva ✔')};
 $('lgDesfazer').onclick=()=>{logoNova='';logo();dizer('Desfeito.')};
 $('lgOriginal').onclick=()=>{S.logo='';salvar();logo();dizer('Voltou a logo da VBC ✔')};
-function ir(t){sairSelecao();S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
+function ir(t){sairSelecao();hxSair();S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 logo();linhas();
 // o orcamento que ja estava no aparelho entra no historico
@@ -914,7 +954,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=28,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=29,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
