@@ -182,6 +182,9 @@ td:nth-child(3){white-space:nowrap}
 .folha{background:#fff;border-radius:14px;max-width:448px;margin:0 auto;padding:18px}
 .folha h2{margin:0}
 .fino{margin:0;color:var(--cinza);font-size:14px}
+.visita{display:block;margin-top:6px;padding:6px 8px;border:2px solid #B52D27;border-radius:8px;color:#B52D27;font-size:17px}
+#vValor{width:100%;min-height:54px;margin-bottom:10px;font-size:18px;font-weight:700;color:#173DA2;border:2px solid #173DA2}
+#vValor[hidden]{display:none}
 .vItem{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--linha)}
 .folha button,.folha a.botao{width:100%;margin-top:10px}
 .folha label{display:flex;flex-direction:column;font-size:14px;color:var(--cinza);margin-top:8px}
@@ -200,6 +203,7 @@ a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radi
       <label>Bairro (opcional)<input id="v_bairro"></label>
       <label>Número (opcional)<input id="v_zap" inputmode="tel"></label>
     </div>
+    <button type="button" id="vValor" hidden>🎤 Falar o valor da chaminé</button>
     <button type="button" class="cheio" id="vPdf">Transformar em PDF</button>
     <p class="fino" id="vErro" role="status" style="margin-top:10px"></p>
     <div id="vPronto" hidden><button type="button" class="cheio" id="vEnviar">Compartilhar</button><a class="botao" id="vBaixar">Baixar PDF</a></div>
@@ -207,12 +211,16 @@ a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radi
   </div>
 </div>
 <script>
-const G=[['Calha beiral',[30,40]],['Calha interna',[50,60,70]],['Rufo',[30,35,120]],['Pingadeira',[30,35]],['Rufo pingadeira',[50,60,70]],['Condutor',[40]],['Revestimento (parede)',[120]]];
+const G=[['Calha beiral',[30,40]],['Calha interna',[50,60,70]],['Rufo',[30,35,120]],['Pingadeira',[30,35]],['Rufo pingadeira',[50,60,70]],['Condutor',[35,40,50]],['Revestimento (parede)',[120]]];
 const ITENS={},GRUPOS=G.map(([n,l])=>[n,l.map(w=>{const id=n+' '+w;ITENS[id]={nome:n+' · chapa '+w,curto:'Chapa '+w,un:'m'};return id})]);
 const OUTROS=[['Suporte de calha','un'],['Cola PU','un'],['Parafuso','un'],['Mão de obra','serviço']].map(([n,un])=>{ITENS[n]={nome:n,curto:n,un};return n});
 GRUPOS.push(['Outros',OUTROS]);
-const PADRAO={'Calha beiral 30':'80','Rufo 30':'50','Pingadeira 30':'40','Rufo 35':'55','Pingadeira 35':'45','Calha beiral 40':'80','Condutor 40':'70','Calha interna 50':'80','Rufo pingadeira 50':'70','Calha interna 60':'80','Rufo pingadeira 60':'80','Calha interna 70':'90','Rufo pingadeira 70':'90','Revestimento (parede) 120':'120','Rufo 120':'120'};
+const CHAMINE='Chaminé de zinco',MOLDURADA='Pingadeira moldurada';
+const SERVICOS=[['Retirar calha velha, remover e recolocar telhas','m'],[CHAMINE,'serviço'],[MOLDURADA,'m'],['Remoção de telhado','m'],['Instalação de telhas novas','m'],['Instalação de gesso estruturado','m'],['Instalação de gesso aramado','m']].map(([n,un])=>{ITENS[n]={nome:n,curto:n,un};return n});
+GRUPOS.push(['Serviços',SERVICOS]);
+const PADRAO={'Calha beiral 30':'80','Rufo 30':'50','Pingadeira 30':'40','Rufo 35':'55','Pingadeira 35':'45','Calha beiral 40':'80','Condutor 40':'70','Calha interna 50':'80','Rufo pingadeira 50':'70','Calha interna 60':'80','Rufo pingadeira 60':'80','Calha interna 70':'90','Rufo pingadeira 70':'90','Revestimento (parede) 120':'120','Rufo 120':'120','Condutor 35':'65','Condutor 50':'80','Retirar calha velha, remover e recolocar telhas':'120','Chaminé de zinco':'350','Pingadeira moldurada':'120','Remoção de telhado':'15','Instalação de telhas novas':'35','Instalação de gesso estruturado':'120','Instalação de gesso aramado':'100'};
 const BLOCOS=[30,35,40,50,60,70,120].map(c=>['Produtos · Chapa '+c,G.filter(([,l])=>l.includes(c)).map(([n])=>[n+' '+c,n])]);
+BLOCOS.push(['Serviços',SERVICOS.map(n=>[n,n===CHAMINE?n+' (a partir de)':n])]);
 BLOCOS.push(['Outros',OUTROS.map(n=>[n,n])]);
 const KEY='vbc-prototipo-1';
 let S={precos:{},campos:{},logo:'',tela:'inicio',linhas:[['Calha beiral 30','13'],['Suporte de calha','4'],['Cola PU',''],['Parafuso',''],['Mão de obra','1']].map(([id,q])=>({id,q,p:''}))};
@@ -227,10 +235,15 @@ const num=v=>{v=String(v).trim();if(v.includes(','))v=v.replace(/\./g,'').replac
 const real=n=>n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const el=(t,a={},...f)=>{const e=Object.assign(document.createElement(t),a);e.append(...f);return e};
 const preco=l=>num(l.p!==''?l.p:(S.precos[l.id]||''));
+// chamine sem valor informado: mostra "a partir de" e pede a visita
+const aPartir=l=>l.id===CHAMINE&&l.p===''&&num(l.q)>0;
+const temAPartir=()=>S.linhas.some(aPartir);
+const rotuloTotal=()=>temAPartir()?'Total a partir de':'Total';
 function somar(){
   let t=0;
   S.linhas.forEach((l,i)=>{const s=num(l.q)*preco(l);t+=s;const c=$('s'+i);if(c)c.textContent=real(s)});
-  $('total').textContent=$('rTotal').textContent=real(t);
+  $('total').textContent=real(t);$('total').previousElementSibling.textContent=rotuloTotal();
+  $('rTotal').textContent=(temAPartir()?'a partir de ':'')+real(t);
   $('rCliente').textContent=$('cliente').value||'Sem nome';
   $('rItens').textContent=S.linhas.filter(l=>num(l.q)).map(l=>info(l.id).nome+': '+l.q+' '+info(l.id).un).join(' · ');
   S.linhas.forEach((l,i)=>{const c=$('a'+i);if(c)c.textContent=problemas(l).join(' · ')});
@@ -268,19 +281,19 @@ function guardar(){
   if(!h){h={id:S.atual,data:hoje()};S.hist.unshift(h)}
   h.linhas=S.linhas.map(l=>({...l,v:preco(l)}));
   h.campos=Object.fromEntries(CAMPOS.map(c=>[c,$(c).value]));
-  h.total=total();
+  h.total=total();h.aPartir=temAPartir();
 }
 function listar(){
   const todos=S.hist||[];
   $('hLista').replaceChildren(...(todos.length?todos.map(h=>el('button',{type:'button',className:'salvo',onclick:()=>abrirSalvo(h)},
-    el('span',{},el('b',{},h.campos.cliente||'Sem nome'),el('small',{},h.data+(h.id===S.atual?' · aberto agora':''))),el('strong',{},real(h.total))))
+    el('span',{},el('b',{},h.campos.cliente||'Sem nome'),el('small',{},h.data+(h.id===S.atual?' · aberto agora':''))),el('strong',{},(h.aPartir?'a partir de ':'')+real(h.total))))
     :[el('p',{className:'sub'},'Nenhum orçamento salvo ainda.')]));
 }
 function por(campos){CAMPOS.forEach(c=>{$(c).value=S.campos[c]=campos[c]||''})}
 function abrirSalvo(h){
   S.atual=h.id;naoEntendido=[];
   // mantem o preco da epoca se a tabela mudou depois
-  S.linhas=h.linhas.map(({v,...l})=>{if(l.p===''&&v&&v!==num(S.precos[l.id]||''))l.p=String(v).replace('.',',');return l});
+  S.linhas=h.linhas.map(({v,...l})=>{if(l.p===''&&l.id!==CHAMINE&&v&&v!==num(S.precos[l.id]||''))l.p=String(v).replace('.',',');return l});
   por(h.campos);linhas();salvar();abrirPrevia();
 }
 $('hNovo').onclick=()=>{S.atual=novoId();S.linhas=[];naoEntendido=[];por({});linhas();ir('orcamento')};
@@ -293,6 +306,8 @@ $('rNome').onkeydown=e=>{if(e.key==='Enter')$('rSalvar').click()};
 const itensPdf=()=>S.linhas.filter(l=>num(l.q));
 const total=()=>itensPdf().reduce((t,l)=>t+num(l.q)*preco(l),0);
 const hoje=()=>new Date().toLocaleDateString('pt-BR');
+// data em que o orcamento foi feito (reabrir um salvo nao muda a data)
+const dataDo=()=>(S.hist||[]).find(x=>x.id===S.atual)?.data||hoje();
 let naoEntendido=[],arquivo=null,endereco='';
 function biblioteca(){
   if(window.jspdf)return Promise.resolve();
@@ -302,16 +317,18 @@ function abrirPrevia(){
   arquivo=null;biblioteca().catch(()=>{});
   $('vEmpresa').textContent=$('empresa').value||'Sua empresa';
   $('vContato').textContent=[$('nome').value,$('fone').value,$('cidade').value].filter(Boolean).join(' · ');
-  $('vData').textContent=hoje();
+  $('vData').replaceChildren(dataDo(),el('br'),el('b',{},'Válido por 15 dias'));
   $('vExtra').hidden=true;$('vMais').hidden=false;
   ['cliente','bairro','zap'].forEach(id=>$('v_'+id).value=$(id).value);
   previaCliente();
   $('vItens').replaceChildren(...S.linhas.map(l=>{
     const a=problemas(l);
-    return el('div',{className:'vItem'},el('div',{},el('strong',{},info(l.id).nome),el('br'),el('span',{},(l.q||'?')+' '+info(l.id).un+' × '+(preco(l)?real(preco(l)):'sem preço')),
+    return el('div',{className:'vItem'},el('div',{},el('strong',{},info(l.id).nome),el('br'),el('span',{},(l.q||'?')+' '+info(l.id).un+' × '+(aPartir(l)?'a partir de ':'')+(preco(l)?real(preco(l)):'sem preço')),
+      ...(aPartir(l)?[el('b',{className:'visita'},'PRECISA IR AO LOCAL')]:[]),
       ...(a.length?[el('small',{className:'alerta'},'Conferir: '+a.join(' · '))]:[])),el('strong',{},preco(l)&&num(l.q)?real(num(l.q)*preco(l)):'—'));
   }));
-  $('vTotal').textContent=real(total());
+  $('vTotal').textContent=real(total());$('vTotal').previousElementSibling.textContent=rotuloTotal();
+  $('vValor').hidden=!S.linhas.some(l=>l.id===CHAMINE);
   $('vFora').textContent=naoEntendido.length?'Não está nos seus preços, ficou de fora: '+naoEntendido.join(', '):'';
   $('vPdf').hidden=false;$('vPdf').disabled=!itensPdf().length;$('vPronto').hidden=true;$('vErro').textContent='';
   $('previa').hidden=false;$('previa').scrollTop=0;document.body.style.overflow='hidden';
@@ -353,7 +370,7 @@ async function montarPdf(){
   }
   ['#B52D27','#E5993C','#F7DB4A','#3F8BC9'].forEach((c,i)=>{d.setFillColor(c);d.rect(M+i*(D-M)/4,y-2,(D-M)/4,2,'F')});
   y+=9;
-  escreve('ORÇAMENTO',M,y,18,azul);escreve(hoje(),D,y,14,preto,dir);y+=10;
+  escreve('ORÇAMENTO',M,y,18,azul);escreve(dataDo(),D,y,14,preto,dir);y+=7;escreve('Válido por 15 dias',D,y,14,preto,dir);y+=10;
   const cliente=$('cliente').value,extra=[$('bairro').value,$('zap').value].filter(Boolean);
   if(cliente||extra.length){
     const nome=quebra('Cliente: '+(cliente||''),17,D-M);
@@ -366,19 +383,22 @@ async function montarPdf(){
   for(const l of itensPdf()){
     const v=preco(l),sub=v?real(num(l.q)*v):'—';
     const nome=quebra(info(l.id).nome,16,D-M);
-    const conta=l.q+' '+info(l.id).un+(v?' × '+real(v):'');
+    const conta=l.q+' '+info(l.id).un+(v?' × '+(aPartir(l)?'a partir de ':'')+real(v):'');
     fonte(17);const larguraSub=d.getTextWidth(sub);
     const detalhe=quebra(conta,14,D-M-larguraSub-4);
-    const alt=nome.length*6.6+detalhe.length*6+6;
+    const visita=aPartir(l);
+    const alt=nome.length*6.6+detalhe.length*6+6+(visita?11:0);
     if(y+alt>A-M){d.addPage([L,A]);y=M;risco()}
     y+=7;escreve(nome,M,y,16);y+=nome.length*6.6+.6;
     escreve(detalhe,M,y,14,'#1F2937');escreve(sub,D,y,17,preto,dir);
-    y+=(detalhe.length-1)*6+4;risco();
+    y+=(detalhe.length-1)*6+4;
+    if(visita){d.setDrawColor('#B52D27');d.setLineWidth(.8);d.roundedRect(M,y-1,D-M,9,1.5,1.5,'S');escreve('PRECISA IR AO LOCAL',L/2,y+5,15,'#B52D27',{align:'center'});y+=11}
+    risco();
   }
   const valor=real(total());
   if(y+34>A-M){d.addPage([L,A]);y=M}
   y+=5;d.setFillColor(azul);d.roundedRect(M,y,D-M,28,3,3,'F');
-  escreve('VALOR TOTAL',L/2,y+9,15,'#FFFFFF',{align:'center'});
+  escreve(temAPartir()?'TOTAL A PARTIR DE':'VALOR TOTAL',L/2,y+9,15,'#FFFFFF',{align:'center'});
   let tam=30;fonte(tam);while(d.getTextWidth(valor)>D-M-8&&tam>18)fonte(--tam);
   escreve(valor,L/2,y+22,tam,'#FFFFFF',{align:'center'});
   const nomeArq='Orcamento-'+(cliente.normalize('NFD').replace(/[^a-zA-Z0-9 ]/g,'').trim().replace(/ +/g,'-')||'cliente')+'.pdf';
@@ -400,12 +420,30 @@ $('vPdf').onclick=async()=>{
 $('vEnviar').onclick=()=>{if(arquivo)navigator.share({files:[arquivo]}).catch(e=>{if(e.name!=='AbortError')$('vErro').textContent='Não abriu o compartilhar. Use Baixar PDF.'})};
 
 // resultado da voz
+// botao dentro do orcamento: muda so o valor da chamine, o resto continua
+let soValor='';
+const emValor=()=>soValor&&soValor===S.atual;
+window.prefixoVoz=()=>emValor()?'Chaminé de zinco, valor: ':'';
+window.dicaVoz=()=>emValor()?'Fale o valor, por exemplo: "700 reais". Depois toque em Enviar.':'';
+window.fimValor=()=>{soValor=''};
+$('vValor').onclick=()=>{const id=S.atual=S.atual||novoId();fechar();ir('inicio');$('gravar').click();soValor=id};
 window.orcamentoDaVoz=o=>{
+  if(emValor()){
+    const c=(o.itens||[]).find(i=>i.produto===CHAMINE&&i.valor>0);
+    soValor='';
+    if(c)S.linhas.filter(l=>l.id===CHAMINE).forEach(l=>{l.p=String(c.valor).replace('.',',');l.obs=''});
+    const h=(S.hist||[]).find(x=>x.id===S.atual);if(c&&h)h.data=hoje();
+    linhas();salvar();abrirPrevia();
+    if(!c)$('vErro').textContent='Não entendi o valor. Toque em "Falar o valor da chaminé" e fale de novo.';
+    return true;
+  }
   const novas=(o.itens||[]).map(i=>{
     const chapas=(G.find(([n])=>n===i.produto)||[])[1];
     let id=i.produto;
     if(chapas){const c=i.chapa||(chapas.length===1?chapas[0]:'?');id+=' '+c}
-    return{id,q:i.quantidade?String(i.quantidade).replace('.',','):'',p:'',obs:i.duvida||''};
+    const dado=(id===CHAMINE||id===MOLDURADA)&&i.valor>0;
+    const q=i.quantidade||(id===CHAMINE?1:0);
+    return{id,q:q?String(q).replace('.',','):'',p:dado?String(i.valor).replace('.',','):'',obs:i.duvida||''};
   });
   if(!novas.length)return false;
   S.atual=novoId();fecharNome();
@@ -462,7 +500,7 @@ async function transcrever(){
       falado=j.texto;$('texto').textContent=falado;$('texto').hidden=false;
     }
     aviso('Montando o orçamento…');
-    const o=await chamar('api/interpretar',{texto:falado});
+    const o=await chamar('api/interpretar',{texto:(window.prefixoVoz?.()||'')+falado});
     if(meu!==pedido)return;
     aviso(window.orcamentoDaVoz(o)?'Confira o que foi entendido. Para gravar de novo, toque no microfone.':'Não achei nenhum produto no áudio. Toque no microfone e fale de novo.');
   }catch(e){
@@ -519,7 +557,7 @@ async function gravar(){
     rec.start(1000);
     const inicio=Date.now();$('tempo').textContent='0:00';
     relogio=setInterval(()=>{const s=Math.floor((Date.now()-inicio)/1000);$('tempo').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
-    estado(true);aviso('Gravando. Pode pausar à vontade. Toque em Enviar quando terminar.');
+    estado(true);aviso(window.dicaVoz?.()||'Gravando. Pode pausar à vontade. Toque em Enviar quando terminar.');
     navigator.wakeLock?.request('screen').then(w=>{if(rec)tela=w;else w.release()}).catch(()=>{});
   }catch(e){
     soltar();
@@ -538,15 +576,15 @@ async function bloqueado(){
 $('liberar').addEventListener('track',()=>{$('liberar').track?.stop();$('liberar').hidden=true;gravar()});
 $('liberar').addEventListener('error',passos);
 const parar=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
-$('gravar').onclick=gravar;
+$('gravar').onclick=()=>{window.fimValor?.();gravar()};
 $('enviar').onclick=parar;
 $('denovo').onclick=transcrever;
-$('cancelar').onclick=()=>{cancelado=true;parar()};
+$('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 })();
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=16,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=17,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
