@@ -1,5 +1,5 @@
 // Recebe o texto falado e devolve os itens do orcamento. A chave fica so na Vercel (GEMINI_API_KEY).
-const PRODUTOS={'Calha beiral':[30,40],'Calha interna':[50,60,70],'Rufo':[30,35,120],'Pingadeira':[30,35],'Rufo pingadeira':[50,60,70],'Condutor':[40],'Revestimento (parede)':[120],'Suporte de calha':[],'Cola PU':[],'Parafuso':[],'Mão de obra':[]};
+const PRODUTOS={'Calha beiral':[30,40],'Calha interna':[50,60,70],'Rufo':[30,35,120],'Pingadeira':[30,35],'Rufo pingadeira':[50,60,70],'Condutor':[35,40,50],'Revestimento (parede)':[120],'Suporte de calha':[],'Cola PU':[],'Parafuso':[],'Mão de obra':[],'Retirar calha velha, remover e recolocar telhas':[],'Chaminé de zinco':[],'Pingadeira moldurada':[],'Remoção de telhado':[],'Instalação de telhas novas':[],'Instalação de gesso estruturado':[],'Instalação de gesso aramado':[]};
 const REGRAS=`Você monta orçamentos de uma empresa de calhas. Leia o texto ditado e devolva os dados.
 Produtos e chapas que existem: ${Object.entries(PRODUTOS).map(([n,c])=>n+(c.length?' (chapas '+c.join(', ')+')':' (sem chapa)')).join('; ')}.
 Regras:
@@ -9,13 +9,16 @@ Regras:
 - Se a correção formar um item que não existe na chapa dita e a primeira versão existir (ex.: "calha de beiral interna" na chapa 30), use o que existe e explique em "duvida".
 - Se o item não tiver chapa dita, use a última chapa falada quando ela existir para o produto e avise em "duvida"; senão chapa 0.
 - Se disserem uma chapa que não existe para o produto, mantenha a chapa dita e explique em "duvida".
-- quantidade 0 quando não foi dita (mão de obra sem número = 1). Metros para calhas, rufos, pingadeiras, condutor e revestimento; unidades para os outros.
+- quantidade 0 quando não foi dita (mão de obra sem número = 1). Metros para calhas, rufos, pingadeiras, condutor, revestimento, pingadeira moldurada, telhado, telhas e gesso; unidades para os outros.
+- "Retirar calha velha, remover e recolocar telhas": use quando falarem em tirar a calha velha e/ou tirar e devolver (recolocar) as telhas. "Remoção de telhado": tirar o telhado, sem devolver. "Instalação de telhas novas": colocar telhas novas. Calha nova é cobrada à parte, só se for dita.
+- "Pingadeira moldurada" é diferente de "Pingadeira". Chaminé (de zinco) sem número = quantidade 1.
+- valor: preço em reais dito pela pessoa, SOMENTE para "Chaminé de zinco" (preço de cada chaminé) e "Pingadeira moldurada" (preço do metro). Não dito, ou outro item = 0. Preço nunca é quantidade nem chapa.
 - Número de casa, endereço, CEP ou telefone nunca é quantidade nem chapa.
 - cliente: só o nome. bairro: bairro ou zona, se dito. telefone: só se disserem o telefone do cliente. Vazio quando não dito.
 - duvida: frase curta em português, ou vazio. nao_entendido: serviços ou materiais citados que não estão na lista.`;
 const texto={type:'string'};
 const ESQUEMA={type:'object',properties:{cliente:texto,bairro:texto,telefone:texto,
-  itens:{type:'array',items:{type:'object',properties:{produto:{type:'string',enum:Object.keys(PRODUTOS)},chapa:{type:'integer'},quantidade:{type:'number'},duvida:texto},required:['produto','chapa','quantidade','duvida']}},
+  itens:{type:'array',items:{type:'object',properties:{produto:{type:'string',enum:Object.keys(PRODUTOS)},chapa:{type:'integer'},quantidade:{type:'number'},valor:{type:'number'},duvida:texto},required:['produto','chapa','quantidade','valor','duvida']}},
   nao_entendido:{type:'array',items:texto}},required:['cliente','bairro','telefone','itens','nao_entendido']};
 module.exports=async(req,res)=>{
   const erro=(c,m)=>res.status(c).json({erro:m});
