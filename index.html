@@ -33,6 +33,7 @@ aside{background:var(--azul);color:#fff;padding:18px 16px 0}
 .marca{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .logo{width:56px;height:56px;border-radius:10px;background:#fff;color:var(--azul);font-weight:800;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
 .logo img{width:100%;height:100%;object-fit:contain}
+.logo.vbc{width:68px;height:68px;border:3px solid #fff;border-radius:16px;background:none}
 .faixa{height:5px;margin:0 -16px;background:linear-gradient(90deg,var(--verm) 25%,var(--laranja) 0 50%,var(--amarelo) 0 75%,var(--claro) 0)}
 nav{position:fixed;z-index:2;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,auto);background:#fff;border-top:1px solid var(--linha);gap:4px;padding:12px 10px calc(20px + env(safe-area-inset-bottom))}
 nav button{border:0;background:transparent;color:var(--cinza);font-size:15px;padding:12px 6px;min-height:52px;white-space:nowrap}
@@ -42,7 +43,7 @@ main{padding:20px 16px}
 </style>
 <div id="app">
 <aside>
-  <div class="marca"><div class="logo" id="logo"><img src="icone.svg" alt="VBC"></div><div><strong>VBC Calhas</strong><br><small>e Multisserviços</small></div></div>
+  <div class="marca"><div class="logo vbc" id="logo"><img src="apple-touch-icon-v3.png" alt="VBC Calhas"></div><div><strong>VBC Calhas</strong><br><small>e Multisserviços</small></div></div>
   <div class="faixa"></div>
   <nav>
     <button data-ir="inicio">Início</button>
@@ -288,7 +289,7 @@ td:nth-child(3){white-space:nowrap}
 .gg em{display:block;margin-top:4px;font-style:normal;font-size:22px;font-weight:800;color:#B52D27}
 @media(orientation:landscape) and (max-height:520px){
 #app{max-width:700px;padding-bottom:76px}
-aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo{width:34px;height:34px}.marca br{display:none}.marca small{margin-left:6px}
+aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo,.logo.vbc{width:34px;height:34px}.logo.vbc{border-width:2px;border-radius:9px}.marca br{display:none}.marca small{margin-left:6px}
 nav{max-width:700px;padding:4px 10px calc(4px + env(safe-area-inset-bottom))}nav button{min-height:44px;padding:6px}
 main{padding:8px 16px}h1{font-size:20px;margin:0}.sub{margin-bottom:8px}.cartao{padding:12px}
 .mic{width:72px;height:72px;margin-bottom:8px}.mic svg{width:34px;height:34px}
@@ -669,7 +670,8 @@ $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').valu
 let logoNova=null;
 const logo=()=>{
   const atual=logoNova??S.logo;
-  $('logo').replaceChildren(el('img',{src:atual||'icone.svg',alt:atual?'Logo':'VBC'}));
+  $('logo').classList.toggle('vbc',!atual);
+  $('logo').replaceChildren(el('img',{src:atual||'apple-touch-icon-v3.png',alt:atual?'Logo':'VBC Calhas'}));
   $('lgVer').src=atual||'logo-vbc.png';
   $('lgOriginal').hidden=!atual;
 };
@@ -963,7 +965,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=31,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=32,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
