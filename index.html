@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>VBC Calhas · Orçamentos</title>
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v2.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon-v3.png">
 <link rel="icon" type="image/svg+xml" href="icone.svg">
 <meta name="apple-mobile-web-app-title" content="VBC Calhas">
 <script>/* so no Android: o iPhone continua com o icone dele */if(/Android/i.test(navigator.userAgent))document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'manifest.json'}))</script>
@@ -864,7 +864,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 @media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
 </style>
 <script>
-(()=>{const VERSAO=26,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=27,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
