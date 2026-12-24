@@ -191,11 +191,27 @@ td:nth-child(3){white-space:nowrap}
       <label>Empresa<input id="empresa" value="VBC Calhas e Multisserviços"></label>
       <label>WhatsApp<input id="fone" value="(69) 99277-0815"></label>
       <label>Cidade<input id="cidade" value="Porto Velho - RO"></label>
-      <label>Logo da empresa<input id="arquivo" type="file" accept="image/*"></label>
     </div>
+  </div>
+  <div class="cartao centro" id="cartaoLogo">
+    <h2>Logo da empresa</h2>
+    <img id="lgVer" alt="Logo que vai no orçamento">
+    <p id="lgAviso" role="status"></p>
+    <input id="arquivo" type="file" accept="image/*" hidden>
+    <button type="button" id="lgEscolher">🖼️ Escolher imagem</button>
+    <div id="lgDecide" hidden><button type="button" class="cheio" id="lgSalvar">✔ Salvar</button><button type="button" id="lgDesfazer">↩ Desfazer</button></div>
+    <button type="button" id="lgOriginal" hidden>Voltar para a logo da VBC</button>
   </div>
 </section>
 </main>
+<style>
+#cartaoLogo{margin-top:20px}
+#lgVer{display:block;width:100%;max-width:240px;height:140px;object-fit:contain;margin:0 auto 10px;padding:8px;box-sizing:border-box;border:2px dashed var(--linha);border-radius:12px;background:#fff}
+#lgAviso{margin:0 0 10px;font-size:17px;font-weight:700}#lgAviso:empty{display:none}
+#cartaoLogo button{display:block;width:100%;max-width:340px;min-height:54px;margin:10px auto 0;font-size:19px;font-weight:700}
+#lgDecide{display:flex;gap:10px;justify-content:center;max-width:340px;margin:0 auto}#lgDecide button{flex:1;min-width:0;padding:8px 4px;white-space:nowrap}@media(max-width:359px){#cartaoLogo #lgDecide button{font-size:16px}}
+#lgDecide[hidden],#cartaoLogo button[hidden]{display:none}
+</style>
 <style>
 #aguarde{position:fixed;inset:0;z-index:70;display:flex;overflow:auto;padding:18px;background:#173DA2;color:#fff;text-align:center}
 #aguarde>div{margin:auto;width:100%;max-width:420px}
@@ -516,8 +532,24 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
 $('novo').replaceChildren(...Object.keys(ITENS).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
 ['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;somar();salvar()}});
-const logo=()=>{if(S.logo)$('logo').replaceChildren(el('img',{src:S.logo,alt:'Logo'}))};
-$('arquivo').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{S.logo=r.result;logo();salvar()};r.readAsDataURL(f)};
+/* logo: a imagem escolhida so vale depois de Salvar */
+let logoNova='';
+const logo=()=>{
+  const atual=logoNova||S.logo;
+  $('logo').replaceChildren(el('img',{src:atual||'icone.svg',alt:atual?'Logo':'VBC'}));
+  $('lgVer').src=atual||'logo-vbc.png';
+  $('lgDecide').hidden=!logoNova;$('lgOriginal').hidden=!!logoNova||!S.logo;
+};
+const dizer=t=>{$('lgAviso').textContent=t};
+$('lgEscolher').onclick=()=>$('arquivo').click();
+$('arquivo').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const r=new FileReader();r.onload=async()=>{
+  const i=await imagem(r.result);if(!i){dizer('Não consegui abrir essa imagem.');return}
+  logoNova=i.dados;logo();dizer('Gostou? Toque em Salvar.');};r.readAsDataURL(f)};
+$('lgSalvar').onclick=()=>{const antes=S.logo;S.logo=logoNova;
+  try{salvar()}catch(e){S.logo=antes;dizer('Imagem grande demais. Escolha outra.');return}
+  logoNova='';logo();dizer('Logo salva ✔')};
+$('lgDesfazer').onclick=()=>{logoNova='';logo();dizer('Desfeito.')};
+$('lgOriginal').onclick=()=>{S.logo='';salvar();logo();dizer('Voltou a logo da VBC ✔')};
 function ir(t){S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 logo();linhas();
@@ -727,7 +759,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 @media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
 </style>
 <script>
-(()=>{const VERSAO=23,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=24,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
