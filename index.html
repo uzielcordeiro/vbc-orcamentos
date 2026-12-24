@@ -603,7 +603,8 @@ function janela(html,sim,acao){
   $('pedir').hidden=false;
 }
 // Android: desenho da janela do Google antes dela aparecer, no máximo 3 vezes
-const ANDROID=/Android/i.test(navigator.userAgent),MAX_AVISOS=3;
+/* tablet Android costuma se apresentar como computador Linux com tela de toque */
+const ANDROID=/Android/i.test(navigator.userAgent)||(/Linux/.test(navigator.userAgent)&&!/CrOS/.test(navigator.userAgent)&&navigator.maxTouchPoints>1),MAX_AVISOS=3;
 let avisosMic=0;try{avisosMic=+localStorage.getItem('vbc-aviso-mic')||0}catch(e){}
 function guiaGoogle(botoes,acao){
   try{localStorage.setItem('vbc-aviso-mic',++avisosMic)}catch(e){avisosMic++}
@@ -656,6 +657,7 @@ const passos=()=>{
 };
 // Um microfone só: bloqueado, o botão do Chrome fica no lugar do nosso
 function umSo(sim){
+  if(!sim)seta(false);
   $('gravar').parentElement.classList.toggle('bloq',sim);$('liberar').hidden=!sim;
   if(sim)aviso('Depois toque em PERMITIR DESTA VEZ.');
 }
@@ -664,6 +666,14 @@ async function bloqueado(){
   if(await estadoMic()==='prompt'){aviso('Não foi liberado. Toque no botão vermelho de novo e escolha '+(ANDROID?'PERMITIR DESTA VEZ.':'PERMITIR AO VISITAR O SITE.'));return}
   if(!window.HTMLMicrophoneElement){passos();return}
   umSo(true);
+}
+/* seta amarela no pe da tela, apontando para o 2o botao da janela do Chrome (so Android) */
+function seta(v){$('seta').hidden=!v}
+if(ANDROID){
+  const abre=()=>setTimeout(()=>{if(!$('liberar').hidden)seta(true)},150);
+  ['click','pointerup'].forEach(n=>$('liberar').addEventListener(n,abre));
+  ['promptaction','promptdismiss','cancel','track','error'].forEach(n=>$('liberar').addEventListener(n,()=>setTimeout(()=>seta(false),200)));
+  document.addEventListener('pointerdown',e=>{if(e.target!==$('liberar'))seta(false)},true);
 }
 $('liberar').addEventListener('track',()=>{$('liberar').track?.stop();umSo(false);gravar()});
 $('liberar').addEventListener('error',passos);
@@ -676,8 +686,23 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 })();
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
+<div id="seta" hidden>
+<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 L94 52 H68 V96 H32 V52 H6 Z" fill="#173DA2" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>
+<div><span>Toque no botão de <u>BAIXO</u></span><strong>PERMITIR DESTA VEZ</strong></div>
+</div>
+<style>
+#seta{position:fixed;left:0;right:0;bottom:0;z-index:999;pointer-events:none;text-align:center;line-height:1.15}
+#seta[hidden]{display:none}
+#seta svg{display:block;width:min(88px,12vh);height:min(88px,12vh);margin:0 auto 14px;animation:sobe .7s ease-in-out infinite alternate}
+#seta div{background:#173DA2;color:#fff;padding:16px 10px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;box-shadow:0 -4px 18px rgba(0,0,0,.35)}
+#seta span{display:block;font-size:22px;font-weight:700}
+#seta strong{display:block;margin:10px 4px 0;padding:12px 6px;border-radius:40px;background:#B52D27;border:3px solid #fff;font-size:clamp(20px,6.6vw,26px);font-weight:900}
+@keyframes sobe{from{transform:translateY(10px)}to{transform:translateY(-2px)}}
+@media(min-width:600px) and (min-height:521px){#seta svg{width:110px;height:110px}#seta span{font-size:28px}#seta strong{max-width:520px;margin:12px auto 0;font-size:32px}}
+@media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
+</style>
 <script>
-(()=>{const VERSAO=20,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=21,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
