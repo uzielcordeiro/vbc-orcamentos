@@ -65,6 +65,15 @@ audio{width:100%;margin-bottom:12px}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
 #liberar{display:block;width:260px;max-width:100%;height:56px;margin:0 auto 14px;font-size:18px;font-weight:700;color:#fff;background-color:#173DA2;border-radius:14px}
 #liberar[hidden]{display:none}
+#chamada{display:block;width:100%;min-height:60px;margin:14px 0 4px;padding:12px 10px;font-size:21px;font-weight:800;line-height:1.25;color:#fff;background:#B52D27;border:0;border-radius:14px}
+#chamada[hidden],#dicaEnviar[hidden]{display:none}
+#gravar:not(.gravando){animation:chama 1.6s ease-out infinite}
+@keyframes chama{0%{box-shadow:0 0 0 0 rgba(181,45,39,.55)}100%{box-shadow:0 0 0 20px rgba(181,45,39,0)}}
+@media(prefers-reduced-motion:reduce){#gravar:not(.gravando){animation:none}}
+#dicaEnviar{margin:8px 0 12px;padding:12px;font-size:23px;font-weight:800;line-height:1.35;color:#111;background:#F7DB4A;border-radius:12px}
+#durante{flex-direction:column;align-items:stretch;scroll-margin-bottom:110px}
+#enviar{min-height:72px;font-size:26px;font-weight:800}
+#durante[hidden]{display:none}
 #pedir{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(10,20,50,.75)}
 #pedir[hidden]{display:none}
 #pedir>div{width:100%;max-width:420px;max-height:100%;overflow:auto;background:#fff;color:#111;border-radius:18px;padding:22px;text-align:center;font-size:21px;font-weight:700;line-height:1.35}
@@ -80,13 +89,15 @@ audio{width:100%;margin-bottom:12px}
   <div class="duas">
     <div class="cartao centro">
       <button type="button" class="mic" id="gravar" aria-label="Gravar"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button type="button" id="chamada">👆 TOQUE NO MICROFONE PARA FALAR</button>
       <h2>Orçamento por áudio</h2>
       <p class="sub" id="aviso" role="status">Toque no microfone para gravar.</p>
       <microphone id="liberar" lang="pt-BR" hidden></microphone>
       <div id="pedir" role="dialog" aria-modal="true" hidden><div><div id="pedirTexto"></div><button type="button" id="pedirSim"></button><button type="button" id="pedirNao">Voltar</button></div></div>
       <p class="tempo" id="tempo" hidden>0:00</p>
+      <p id="dicaEnviar" hidden>Terminou de falar?<br>Aperte <b>ENVIAR</b></p>
       <div class="acoes" id="durante" hidden>
-        <button type="button" class="cheio" id="enviar">Enviar</button>
+        <button type="button" class="cheio" id="enviar">✔ ENVIAR</button>
         <button type="button" id="cancelar">Cancelar</button>
       </div>
       <audio id="ouvir" controls playsinline hidden></audio>
@@ -218,9 +229,11 @@ GRUPOS.push(['Outros',OUTROS]);
 const CHAMINE='Chaminé de zinco',MOLDURADA='Pingadeira moldurada';
 const SERVICOS=[['Retirar calha velha, remover e recolocar telhas','m'],[CHAMINE,'serviço'],[MOLDURADA,'m'],['Remoção de telhado','m'],['Instalação de telhas novas','m'],['Instalação de gesso estruturado','m'],['Instalação de gesso aramado','m']].map(([n,un])=>{ITENS[n]={nome:n,curto:n,un};return n});
 GRUPOS.push(['Serviços',SERVICOS]);
+// nome que aparece na tela e no PDF (o codigo salvo continua o mesmo)
+for(const t of ['estruturado','aramado']){const i=ITENS['Instalação de gesso '+t];i.nome=i.curto='Instalação de forro de gesso '+t}
 const PADRAO={'Calha beiral 30':'80','Rufo 30':'50','Pingadeira 30':'40','Rufo 35':'55','Pingadeira 35':'45','Calha beiral 40':'80','Condutor 40':'70','Calha interna 50':'80','Rufo pingadeira 50':'70','Calha interna 60':'80','Rufo pingadeira 60':'80','Calha interna 70':'90','Rufo pingadeira 70':'90','Revestimento (parede) 120':'120','Rufo 120':'120','Condutor 35':'65','Condutor 50':'80','Retirar calha velha, remover e recolocar telhas':'120','Chaminé de zinco':'350','Pingadeira moldurada':'120','Remoção de telhado':'15','Instalação de telhas novas':'35','Instalação de gesso estruturado':'120','Instalação de gesso aramado':'100'};
 const BLOCOS=[30,35,40,50,60,70,120].map(c=>['Produtos · Chapa '+c,G.filter(([,l])=>l.includes(c)).map(([n])=>[n+' '+c,n])]);
-BLOCOS.push(['Serviços',SERVICOS.map(n=>[n,n===CHAMINE?n+' (a partir de)':n])]);
+BLOCOS.push(['Serviços',SERVICOS.map(n=>[n,n===CHAMINE?n+' (a partir de)':ITENS[n].nome])]);
 BLOCOS.push(['Outros',OUTROS.map(n=>[n,n])]);
 const KEY='vbc-prototipo-1';
 let S={precos:{},campos:{},logo:'',tela:'inicio',linhas:[['Calha beiral 30','13'],['Suporte de calha','4'],['Cola PU',''],['Parafuso',''],['Mão de obra','1']].map(([id,q])=>({id,q,p:''}))};
@@ -510,7 +523,9 @@ async function transcrever(){
 }
 function estado(gravando){
   $('gravar').classList.toggle('gravando',gravando);
-  $('durante').hidden=$('tempo').hidden=!gravando;
+  $('durante').hidden=$('tempo').hidden=$('dicaEnviar').hidden=!gravando;
+  $('chamada').hidden=gravando;
+  if(gravando)setTimeout(()=>$('durante').scrollIntoView({block:'nearest',behavior:'smooth'}),100);
 }
 function soltar(){
   clearInterval(relogio);
@@ -532,7 +547,7 @@ async function gravar(){
   if(!avisado&&/Chrome\//.test(navigator.userAgent)){
     ocupado=true;const st=await estadoMic();ocupado=false;
     if(st==='prompt'){
-      janela('Vai aparecer uma pergunta.<br>Toque em<strong>PERMITIR AO VISITAR O SITE</strong>Assim não pergunta mais.','CONTINUAR',()=>{avisado=true;gravar()});
+      janela('Vai aparecer uma pergunta.<br>Toque em<strong>PERMITIR AO VISITAR O SITE</strong>Não apareceu essa opção? Toque em<strong>PERMITIR DESTA VEZ</strong>','CONTINUAR',()=>{avisado=true;gravar()});
       return;
     }
   }
@@ -571,20 +586,21 @@ const passos=()=>{
 async function bloqueado(){
   if(await estadoMic()==='prompt'){aviso('Não foi liberado. Toque no botão vermelho de novo e escolha PERMITIR AO VISITAR O SITE.');return}
   if(!window.HTMLMicrophoneElement){passos();return}
-  $('liberar').hidden=false;aviso('O microfone está bloqueado. Toque no botão abaixo e depois em PERMITIR DESTA VEZ. Na próxima vez que abrir, escolha PERMITIR AO VISITAR O SITE.');
+  $('liberar').hidden=false;aviso('Toque no botão abaixo e depois em PERMITIR DESTA VEZ. Se pedir de novo outro dia, é normal: toque em PERMITIR DESTA VEZ outra vez.');
 }
 $('liberar').addEventListener('track',()=>{$('liberar').track?.stop();$('liberar').hidden=true;gravar()});
 $('liberar').addEventListener('error',passos);
 const parar=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
 $('gravar').onclick=()=>{window.fimValor?.();gravar()};
 $('enviar').onclick=parar;
+$('chamada').onclick=()=>$('gravar').click();
 $('denovo').onclick=transcrever;
 $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 })();
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=17,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=18,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
