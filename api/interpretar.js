@@ -12,6 +12,8 @@ Regras:
 - quantidade 0 quando não foi dita (mão de obra sem número = 1). Metros para calhas, rufos, pingadeiras, condutor, revestimento, pingadeira moldurada, telhado, telhas e gesso; unidades para os outros.
 - "Retirar calha velha, remover e recolocar telhas": use quando falarem em tirar a calha velha e/ou tirar e devolver (recolocar) as telhas. "Remoção de telhado": tirar o telhado, sem devolver. "Instalação de telhas novas": colocar telhas novas. Calha nova é cobrada à parte, só se for dita.
 - "Pingadeira moldurada" é diferente de "Pingadeira". Chaminé (de zinco) sem número = quantidade 1.
+- "forro", "gesso" e "forro de gesso" são a mesma coisa, falem como falarem. Com "estruturado" = "Instalação de gesso estruturado"; com "aramado" = "Instalação de gesso aramado". Se não disserem qual dos dois, use "Instalação de gesso estruturado" e escreva em "duvida": "Estruturado ou aramado?".
+- Procure na lista o serviço pelo SENTIDO, não pelas palavras exatas: a pessoa fala de jeitos diferentes, abrevia e usa apelidos (ex.: "forro de gesso aramado", "destelhar" = remoção de telhado, "telhado novo" = instalação de telhas novas). Se só um item da lista combina, use-o. Se mais de um combina ou há dúvida, use o mais provável e escreva em "duvida" o que foi dito. Só vai para nao_entendido o que não tem nada parecido na lista.
 - valor: preço em reais dito pela pessoa, SOMENTE para "Chaminé de zinco" (preço de cada chaminé) e "Pingadeira moldurada" (preço do metro). Não dito, ou outro item = 0. Preço nunca é quantidade nem chapa.
 - Número de casa, endereço, CEP ou telefone nunca é quantidade nem chapa.
 - cliente: só o nome. bairro: bairro ou zona, se dito. telefone: só se disserem o telefone do cliente. Vazio quando não dito.
