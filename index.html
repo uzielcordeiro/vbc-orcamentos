@@ -549,9 +549,9 @@ function espera(etapa){
   agRelogio=setTimeout(()=>$('agVoltar').hidden=false,30000);
 }
 function esperaFim(){clearTimeout(agRelogio);$('aguarde').hidden=true}
-function esperaErro(texto){
+function esperaErro(){
   clearTimeout(agRelogio);
-  $('agTitulo').textContent='Não deu certo';$('agEtapa').textContent=texto;
+  $('agTitulo').textContent='Não deu certo';$('agEtapa').textContent='';
   $('agRoda').hidden=$('agCalma').hidden=true;
   $('agDenovo').hidden=$('agMao').hidden=$('agVoltar').hidden=false;
 }
@@ -578,8 +578,8 @@ async function transcrever(){
     aviso(window.orcamentoDaVoz(o)?'Confira o que foi entendido. Para gravar de novo, toque no microfone.':'Não achei nenhum produto no áudio. Toque no microfone e fale de novo.');
   }catch(e){
     if(meu!==pedido)return;
-    const m=e instanceof TypeError?'Sem internet. Toque em Tentar de novo.':e.message;
-    aviso(m);$('denovo').hidden=false;esperaErro(m);
+    console.error(e);
+    aviso('Não deu certo. Toque em Tentar de novo.');$('denovo').hidden=false;esperaErro();
   }
 }
 function estado(gravando){
@@ -702,7 +702,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 @media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
 </style>
 <script>
-(()=>{const VERSAO=21,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=22,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
