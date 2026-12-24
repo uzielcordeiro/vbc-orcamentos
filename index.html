@@ -141,7 +141,7 @@ audio{width:100%;margin-bottom:12px}
   </div>
   <div id="selecao" hidden>
     <div class="cartao">
-      <h2>Apagar do início</h2>
+      <div class="titLinha"><h2>Apagar do início</h2><button type="button" class="voltar" id="lxVoltar">← Voltar</button></div>
       <label class="marca2 todos"><input type="checkbox" id="lxTodos"><span>Selecionar todos</span></label>
       <div id="lxLista"></div>
     </div>
@@ -163,7 +163,7 @@ audio{width:100%;margin-bottom:12px}
 .marca2.todos{border-top:0;background:#E8EDFA;border-radius:10px;padding:14px 12px;margin-bottom:6px}
 .lxBotoes{display:flex;gap:10px;margin-top:14px}.lxBotoes button{flex:1;min-height:58px;font-size:19px;font-weight:800;border-radius:12px}
 #lxApagar,#hxApagar,#hxSim{background:#B52D27;border-color:#B52D27;color:#fff}#lxApagar:disabled,#hxApagar:disabled{opacity:.45}
-#hxAbrir[hidden]{display:none}#hxAbrir{background:#B52D27;border-color:#B52D27;color:#fff}
+.titLinha .voltar{flex:none;min-height:48px;font-size:18px;font-weight:700;white-space:nowrap}#hxAbrir[hidden]{display:none}#hxAbrir{background:#B52D27;border-color:#B52D27;color:#fff}
 .titLinha h1{margin:0;min-width:0;font-size:clamp(19px,5.6vw,26px)}
 [data-tela=historico].apagando>.sub,[data-tela=historico].apagando #hxAbrir,[data-tela=historico].apagando #hsBusca,[data-tela=historico].apagando #hsLista{display:none}
 #hxConfirma{position:fixed;inset:0;z-index:50;background:rgba(10,20,50,.75);display:flex;overflow:auto;padding:22px}#hxConfirma[hidden]{display:none}
@@ -185,6 +185,7 @@ audio{width:100%;margin-bottom:12px}
   <div id="hsLista"></div>
   <div id="hxSelecao" hidden>
     <div class="cartao">
+      <div class="titLinha"><h2>Apagar do histórico</h2><button type="button" class="voltar" id="hxVoltar">← Voltar</button></div>
       <label class="marca2 todos"><input type="checkbox" id="hxTodos"><span>Selecionar todos</span></label>
       <div id="hxLista"></div>
     </div>
@@ -468,7 +469,7 @@ $('lxAbrir').onclick=()=>{
   contar();$('selecao').hidden=false;document.querySelector('[data-tela=inicio]').classList.add('apagando');scrollTo(0,0);
 };
 $('lxTodos').onchange=()=>{marcas().forEach(c=>c.checked=$('lxTodos').checked);contar()};
-$('lxCancelar').onclick=sairSelecao;
+$('lxCancelar').onclick=$('lxVoltar').onclick=sairSelecao;
 $('lxApagar').onclick=()=>{
   const ids=new Set(marcas().filter(c=>c.checked).map(c=>c.value)),atual=ids.has(S.atual);
   S.hist.forEach(h=>{if(ids.has(h.id))h.oculto=true});
@@ -488,7 +489,7 @@ $('hxAbrir').onclick=()=>{
   $('hxTodos').checked=false;hxContar();$('hxSelecao').hidden=false;document.querySelector('[data-tela=historico]').classList.add('apagando');scrollTo(0,0);
 };
 $('hxTodos').onchange=()=>{hxMarcas().forEach(c=>c.checked=$('hxTodos').checked);hxContar()};
-$('hxCancelar').onclick=hxSair;
+$('hxCancelar').onclick=$('hxVoltar').onclick=hxSair;
 $('hxApagar').onclick=()=>{const n=hxEscolhidos().length;$('hxPergunta').textContent='Apagar '+conta(n)+'?';
   $('hxAviso').textContent=(n===1?'Ele some':'Eles somem')+' de vez, não dá para voltar.';$('hxConfirma').hidden=false};
 $('hxNao').onclick=()=>$('hxConfirma').hidden=true;
@@ -696,6 +697,31 @@ $('lgDesfazer').onclick=()=>{
 $('lgOriginal').onclick=()=>{logoNova='';logo();dizer(S.logo?'Gostou? Toque em Salvar.':'Desfeito.')};
 function ir(t){sairSelecao();hxSair();S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
+/* botao voltar do celular: volta um passo dentro do app; so sai quando ja esta no Inicio */
+(()=>{
+  let armado=!!history.state?.vbc,ignorar=false;
+  const aberto=i=>!$(i).hidden,noInicio=()=>!document.querySelector('[data-tela=inicio]').hidden;
+  const fundo=()=>['pedir','hxConfirma','previa','aguarde','durante','selecao','hxSelecao'].some(aberto)||!noInicio();
+  function acertar(){
+    if(ignorar)return;
+    if(fundo()){if(!armado&&(navigator.userActivation?.hasBeenActive??true)){history.pushState({vbc:1},'');armado=true}}
+    else if(armado){armado=false;ignorar=true;history.back()}
+  }
+  function passo(){
+    if(aberto('pedir'))$('pedir').hidden=true;
+    else if(aberto('hxConfirma'))$('hxConfirma').hidden=true;
+    else if(aberto('previa'))fechar();
+    else if(aberto('aguarde')){if(aberto('agVoltar'))sairDaEspera()}
+    else if(aberto('durante')){} /* gravando: fica na tela */
+    else if(aberto('selecao'))sairSelecao();
+    else if(aberto('hxSelecao'))hxSair();
+    else if(!noInicio())ir('inicio');
+  }
+  addEventListener('popstate',()=>{if(ignorar){ignorar=false;acertar();return}armado=false;passo();acertar()});
+  new MutationObserver(acertar).observe(document.body,{subtree:true,attributes:true,attributeFilter:['hidden']});
+  addEventListener('click',acertar);
+  acertar();
+})();
 logo();linhas();
 // o orcamento que ja estava no aparelho entra no historico
 if(!S.hist){S.hist=[];if(localStorage.getItem(KEY))S.atual=novoId()}
@@ -965,7 +991,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=32,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=33,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
