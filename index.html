@@ -254,12 +254,14 @@ td:nth-child(3){white-space:nowrap}
   <div class="cartao">
     <div class="campos">
       <label>Seu nome<input id="nome" value="Valdemir Botelho"></label>
+      <label>WhatsApp<input id="fone" value="(69) 99277-0815"></label>
+      <label>Cidade<input id="cidade" value="Porto Velho - RO"></label>
       <label>Nome da empresa<textarea id="empresa" rows="2" enterkeyhint="enter">VBC Calhas
 e Multisserviços</textarea></label>
       <p class="dicaLinha">↵ A tecla de descer linha do teclado passa para a linha de baixo</p>
       <div id="cores"></div>
-      <label>WhatsApp<input id="fone" value="(69) 99277-0815"></label>
-      <label>Cidade<input id="cidade" value="Porto Velho - RO"></label>
+      
+      
     </div>
   </div>
   <div class="cartao centro" id="cartaoLogo">
@@ -297,7 +299,7 @@ e Multisserviços</textarea></label>
 .gg em{display:block;margin-top:4px;font-style:normal;font-size:22px;font-weight:800;color:#B52D27}
 @media(orientation:landscape) and (max-height:520px){
 #app{max-width:700px;padding-bottom:76px}
-aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo,.logo.vbc{width:34px;height:34px;border-radius:9px}.logo.vbc{border-width:2px}.marca br{display:none}.marca small{margin-left:6px}
+aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo,.logo.vbc{width:34px;height:34px;border-radius:9px}.logo.vbc{border-width:2px}.marca br{display:none}.marca small{margin-left:6px}#marcaNome>strong,#marcaNome>small{top:0}
 nav{max-width:700px;padding:4px 10px calc(4px + env(safe-area-inset-bottom))}nav button{min-height:44px;padding:6px}
 main{padding:8px 16px}h1{font-size:20px;margin:0}.sub{margin-bottom:8px}.cartao{padding:12px}
 .mic{width:72px;height:72px;margin-bottom:8px}.mic svg{width:34px;height:34px}
@@ -342,6 +344,8 @@ a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radi
 .topoVer{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:#fff}
 .topoVer img{width:56px;height:56px;border-radius:13px;border:2px solid #fff;object-fit:contain;background:#fff;flex:none}
 .topoVer div{min-width:0;overflow-wrap:anywhere}.topoVer strong{font-size:20px}.topoVer small{font-size:15px}
+.marca strong:not(:only-child){position:relative;top:-4px}.marca small{font-weight:700;font-size:15px;position:relative;top:-9px}
+.topoVer strong:not(:only-child){position:relative;top:-2.5px}.topoVer small{font-size:18px;font-weight:700;position:relative;top:-10px}
 .corBloco{margin-top:14px;padding-top:14px;border-top:2px solid var(--linha)}.corBloco>b{font-size:18px}
 .bolas{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
 .bolas .bola{width:40px;height:40px;min-height:0;flex:none;padding:0;border-radius:20px;border:3px solid #fff;box-shadow:0 0 0 1px #9AA5BD}
@@ -1151,7 +1155,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=39,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=40,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
