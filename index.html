@@ -46,7 +46,7 @@ main{padding:20px 16px}
   <div class="faixa"></div>
   <nav>
     <button data-ir="inicio">Início</button>
-    <button data-ir="orcamento">Orçamento</button>
+    <button data-ir="historico">Histórico</button>
     <button data-ir="precos">Meus preços</button>
     <button data-ir="perfil">Perfil</button>
   </nav>
@@ -63,7 +63,8 @@ main{padding:20px 16px}
 audio{width:100%;margin-bottom:12px}
 .centro{text-align:center}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
-#liberar{display:block;width:220px;max-width:100%;height:56px;margin:0 auto 16px;font-size:20px;font-weight:700;color:#fff;background-color:#B52D27;border-radius:28px}
+#liberar{display:block;width:240px;max-width:100%;height:56px;margin:0 auto 16px;font-size:18px;font-weight:700;color:#fff;background-color:#B52D27;border-radius:28px}
+@media(max-width:359px){#liberar{width:204px;font-size:17px}}
 #titulo1{display:none;margin:18px 0 16px;font-size:30px;font-weight:800;line-height:1.2}
 .bloq #titulo1{display:block}.bloq #gravar,.bloq #chamada,.bloq h2{display:none!important}
 #liberar[hidden]{display:none}
@@ -72,6 +73,10 @@ audio{width:100%;margin-bottom:12px}
 #gravar:not(.gravando){animation:chama 1.6s ease-out infinite}
 @keyframes chama{0%{box-shadow:0 0 0 0 rgba(181,45,39,.55)}100%{box-shadow:0 0 0 20px rgba(181,45,39,0)}}
 @media(prefers-reduced-motion:reduce){#gravar:not(.gravando){animation:none}}
+.cartao.semServico>:not(#fora){display:none!important}
+#fora .bola{width:110px;height:110px;border-radius:50%;background:#B9C0D0;margin:0 auto 14px;display:flex;align-items:center;justify-content:center}
+#fora .tarja{background:#B52D27;color:#fff;border-radius:14px;padding:16px 12px;font-size:20px;font-weight:700}#fora .tarja b{display:block;font-size:24px;margin-bottom:6px}
+#fora p{font-size:18px;font-weight:700}#fora button{display:block;width:100%;min-height:54px;margin-top:10px;font-size:19px;font-weight:700}
 #anel{position:relative;width:fit-content;max-width:100%;margin:0 auto 16px}#anel #liberar{position:relative;margin:0}#anel:has(#liberar[hidden]){display:none}
 #anel::before{content:"";position:absolute;inset:0;border-radius:28px;pointer-events:none;animation:pulso 1.4s ease-out infinite}
 #dicaEnviar{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -96,6 +101,13 @@ audio{width:100%;margin-bottom:12px}
   <h1>Início</h1><p class="sub">Fale o serviço, confira e mande o PDF.</p>
   <div class="duas">
     <div class="cartao centro">
+      <div id="fora" role="alert" hidden>
+        <div class="bola"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg></div>
+        <div class="tarja"><b>Fora do ar no momento</b>Tente daqui a pouco.</div>
+        <p>Não grave ainda.</p>
+        <button type="button" class="cheio" id="foraDeNovo">Tentar de novo</button>
+        <button type="button" data-ir="orcamento">Montar na mão</button>
+      </div>
       <p id="titulo1">Toque aqui para falar</p>
       <div id="anel"><microphone id="liberar" lang="pt-BR" hidden></microphone></div>
       <button type="button" class="mic" id="gravar" aria-label="Gravar"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -116,21 +128,53 @@ audio{width:100%;margin-bottom:12px}
       <button data-ir="orcamento">Montar na mão</button>
     </div>
     <div class="cartao">
-      <h2>Orçamento atual</h2>
+      <div class="titLinha"><h2>Orçamento atual</h2><button type="button" id="rEditar">✏️ Editar</button></div>
       <div class="resumo"><span id="rCliente">Sem nome</span><strong id="rTotal">R$ 0,00</strong></div>
       <p class="sub" id="rItens" style="margin:12px 0 0"></p>
-      <button type="button" id="rNomear" style="width:100%;margin-top:14px">Editar nome</button>
-      <div id="rEdita" hidden style="margin-top:14px">
-        <input id="rNome" placeholder="Nome do cliente" aria-label="Nome do cliente" style="width:100%;box-sizing:border-box;margin-bottom:10px">
-        <button type="button" class="cheio" id="rSalvar" style="width:100%">Salvar nome</button>
-      </div>
     </div>
   </div>
   <div class="cartao" style="margin-top:20px">
-    <h2>Orçamentos salvos</h2>
+    <div class="titLinha"><h2>Orçamentos salvos</h2><button type="button" id="lxAbrir" aria-label="Apagar orçamentos do início"></button></div>
     <button type="button" id="hNovo" style="width:100%;margin-bottom:6px">+ Novo orçamento</button>
     <div id="hLista"></div>
   </div>
+  <div id="selecao" hidden>
+    <div class="cartao">
+      <h2>Apagar do início</h2>
+      <label class="marca2 todos"><input type="checkbox" id="lxTodos"><span>Selecionar todos</span></label>
+      <div id="lxLista"></div>
+    </div>
+    <div class="lxBotoes"><button type="button" id="lxCancelar">Cancelar</button><button type="button" id="lxApagar" disabled>Apagar</button></div>
+    <p class="sub" style="text-align:center;margin-top:12px">Continuam no Histórico.</p>
+  </div>
+</section>
+
+<style>
+.titLinha{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.titLinha h2{margin:0;min-width:0}
+#rEditar,.edit{flex:none;min-height:46px;padding:0 14px;font-size:16px;font-weight:800;white-space:nowrap}
+#lxAbrir{flex:none;width:48px;height:48px;padding:0;display:flex;align-items:center;justify-content:center;border:1.5px solid #E7C4C2;background:#FDF3F2;color:#B52D27;border-radius:10px}
+.item2{border-top:1px solid var(--linha);padding:4px 0 10px}.item2 .salvo{border-top:0;padding:8px 0}
+.item2 .pe{display:flex;align-items:center;justify-content:space-between;gap:8px}.item2 .pe small{font-size:15px;color:var(--cinza)}
+[data-tela=inicio].apagando>:not(h1):not(#selecao){display:none}
+.marca2{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--linha);font-size:18px;font-weight:700;cursor:pointer}
+.marca2 input{flex:none;width:30px;height:30px;margin:0;accent-color:#B52D27}
+.marca2 span{flex:1;min-width:0;overflow-wrap:anywhere}.marca2 small{display:block;font-size:15px;font-weight:400;color:var(--cinza)}.marca2 strong{white-space:nowrap}
+.marca2.todos{border-top:0;background:#E8EDFA;border-radius:10px;padding:14px 12px;margin-bottom:6px}
+.lxBotoes{display:flex;gap:10px;margin-top:14px}.lxBotoes button{flex:1;min-height:58px;font-size:19px;font-weight:800;border-radius:12px}
+#lxApagar{background:#B52D27;border-color:#B52D27;color:#fff}#lxApagar:disabled{opacity:.45}
+#hsBusca{width:100%;box-sizing:border-box;min-height:50px;font-size:18px;padding:0 14px;margin-bottom:12px}
+.mes,.dia{display:flex;justify-content:space-between;gap:10px;font-weight:800}
+.mes{background:#173DA2;color:#fff;border-radius:10px;padding:11px 14px;margin:10px 0 8px;font-size:18px}
+.dia{color:var(--cinza);margin:8px 2px 6px;font-size:16px}
+.hs{padding:14px;margin-bottom:8px}.hs .topo{display:flex;justify-content:space-between;gap:10px;font-size:18px;font-weight:800;margin-bottom:10px}
+.hs .topo span{min-width:0;overflow-wrap:anywhere}.hs .topo strong{white-space:nowrap}
+.hs .bts{display:flex;gap:8px}.hs .bts button{flex:1;min-height:48px;font-size:17px;font-weight:800}
+.venc{font-size:13px;color:#fff;background:#B52D27;border-radius:8px;padding:2px 7px;margin-left:6px}
+</style>
+<section data-tela="historico" hidden>
+  <h1>Histórico de orçamentos</h1><p class="sub">Todos os orçamentos, por mês e dia.</p>
+  <input id="hsBusca" type="search" placeholder="Buscar por nome ou bairro" aria-label="Buscar por nome ou bairro">
+  <div id="hsLista"></div>
 </section>
 
 <style>
@@ -274,7 +318,9 @@ a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radi
       <label>Nome<input id="v_cliente"></label>
       <label>Bairro (opcional)<input id="v_bairro"></label>
       <label>Número (opcional)<input id="v_zap" inputmode="tel"></label>
-    </div>
+      <button type="button" class="cheio" id="vSalvarNome">Salvar nome</button>
+        <p id="vNomeOk" role="status" hidden>Nome salvo ✔</p>
+      </div>
     <button type="button" id="vValor" hidden>🎤 Falar o valor da chaminé</button>
     <button type="button" class="cheio" id="vPdf">Transformar em PDF</button>
     <p class="fino" id="vErro" role="status" style="margin-top:10px"></p>
@@ -357,12 +403,61 @@ function guardar(){
   h.campos=Object.fromEntries(CAMPOS.map(c=>[c,$(c).value]));
   h.total=total();h.aPartir=temAPartir();
 }
+const lixeira='<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg>';
+const nomeDe=h=>h.campos.cliente||'Sem nome';
+const valorDe=h=>(h.aPartir?'a partir de ':'')+real(h.total);
 function listar(){
-  const todos=S.hist||[];
-  $('hLista').replaceChildren(...(todos.length?todos.map(h=>el('button',{type:'button',className:'salvo',onclick:()=>abrirSalvo(h)},
-    el('span',{},el('b',{},h.campos.cliente||'Sem nome'),el('small',{},h.data+(h.id===S.atual?' · aberto agora':''))),el('strong',{},(h.aPartir?'a partir de ':'')+real(h.total))))
-    :[el('p',{className:'sub'},'Nenhum orçamento salvo ainda.')]));
+  const todos=(S.hist||[]).filter(h=>!h.oculto&&h.id!==S.atual);
+  $('hLista').replaceChildren(...(todos.length?todos.map(h=>el('div',{className:'item2'},
+    el('button',{type:'button',className:'salvo',onclick:()=>abrirSalvo(h)},el('span',{},el('b',{},nomeDe(h))),el('strong',{},valorDe(h))),
+    el('div',{className:'pe'},el('small',{},h.data),el('button',{type:'button',className:'edit',onclick:()=>editarNome(h)},'✏️ Editar'))))
+    :[el('p',{className:'sub'},'Nenhum outro orçamento aqui.')]));
+  const tem=S.linhas.some(l=>num(l.q));
+  $('rEditar').hidden=!tem;$('lxAbrir').hidden=!(S.hist||[]).some(h=>!h.oculto);
+  historico();
 }
+const semAcento=t=>(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const conta=n=>n+(n===1?' orçamento':' orçamentos');
+function historico(){
+  const busca=semAcento($('hsBusca').value.trim()),chave=h=>h.data.split('/').reverse().join('');
+  const todos=(S.hist||[]).filter(h=>!busca||semAcento(nomeDe(h)+' '+(h.campos.bairro||'')).includes(busca))
+    .sort((a,b)=>chave(b).localeCompare(chave(a)));
+  const nos=[];let mes='',dia='';
+  for(const h of todos){
+    const [d,m,a]=h.data.split('/').map(Number);
+    if(mes!==a+'-'+m){mes=a+'-'+m;nos.push(el('div',{className:'mes'},el('span',{},MESES[m-1]+' '+a),el('span',{},conta(todos.filter(x=>x.data.slice(3)===h.data.slice(3)).length))))}
+    if(dia!==h.data){dia=h.data;nos.push(el('div',{className:'dia'},el('span',{},'Dia '+d),el('span',{},conta(todos.filter(x=>x.data===h.data).length))))}
+    const vencido=(new Date().setHours(0,0,0,0)-new Date(a,m-1,d))/864e5>15;
+    nos.push(el('div',{className:'cartao hs'},
+      el('div',{className:'topo'},el('span',{},nomeDe(h),...(vencido?[el('em',{className:'venc'},'Vencido')]:[])),el('strong',{},valorDe(h))),
+      el('div',{className:'bts'},el('button',{type:'button',className:'cheio',onclick:()=>abrirSalvo(h)},'Reenviar'),
+        el('button',{type:'button',onclick:()=>{abrirSalvo(h);editar()}},'Editar'))));
+  }
+  $('hsLista').replaceChildren(...(nos.length?nos:[el('p',{className:'sub'},busca?'Nenhum orçamento encontrado.':'Nenhum orçamento salvo ainda.')]));
+}
+function editarNome(h){abrirSalvo(h);$('vMais').click();$('v_cliente').focus()}
+$('rEditar').onclick=()=>{const h=(S.hist||[]).find(x=>x.id===S.atual);if(h)editarNome(h)};
+$('hsBusca').oninput=historico;
+/* uma lixeira so: escolhe e tira da tela de inicio (o Historico guarda tudo) */
+const marcas=()=>[...$('lxLista').querySelectorAll('input')];
+function contar(){const n=marcas().filter(c=>c.checked).length;$('lxApagar').disabled=!n;$('lxApagar').textContent=n?'Apagar '+n:'Apagar';$('lxTodos').checked=!!n&&n===marcas().length}
+function sairSelecao(){$('selecao').hidden=true;document.querySelector('[data-tela=inicio]').classList.remove('apagando')}
+$('lxAbrir').innerHTML=lixeira;
+$('lxAbrir').onclick=()=>{
+  $('lxLista').replaceChildren(...(S.hist||[]).filter(h=>!h.oculto).map(h=>el('label',{className:'marca2'},
+    el('input',{type:'checkbox',value:h.id,onchange:contar}),el('span',{},nomeDe(h),el('small',{},h.data+(h.id===S.atual?' · atual':''))),el('strong',{},valorDe(h)))));
+  contar();$('selecao').hidden=false;document.querySelector('[data-tela=inicio]').classList.add('apagando');scrollTo(0,0);
+};
+$('lxTodos').onchange=()=>{marcas().forEach(c=>c.checked=$('lxTodos').checked);contar()};
+$('lxCancelar').onclick=sairSelecao;
+$('lxApagar').onclick=()=>{
+  const ids=new Set(marcas().filter(c=>c.checked).map(c=>c.value)),atual=ids.has(S.atual);
+  S.hist.forEach(h=>{if(ids.has(h.id))h.oculto=true});
+  sairSelecao();
+  if(atual){S.atual='';S.linhas=[];naoEntendido=[];por({});linhas()}
+  salvar();
+};
 function por(campos){CAMPOS.forEach(c=>{$(c).value=S.campos[c]=campos[c]||''})}
 function abrirSalvo(h){
   S.atual=h.id;naoEntendido=[];
@@ -371,10 +466,7 @@ function abrirSalvo(h){
   por(h.campos);linhas();salvar();abrirPrevia();
 }
 $('hNovo').onclick=()=>{S.atual=novoId();S.linhas=[];naoEntendido=[];por({});linhas();ir('orcamento')};
-const fecharNome=()=>{$('rEdita').hidden=true;$('rNomear').hidden=false};
-$('rNomear').onclick=()=>{$('rNome').value=$('cliente').value;$('rEdita').hidden=false;$('rNomear').hidden=true;$('rNome').focus()};
-$('rSalvar').onclick=()=>{S.atual=S.atual||novoId();$('cliente').value=$('rNome').value.trim();$('cliente').oninput();fecharNome()};
-$('rNome').onkeydown=e=>{if(e.key==='Enter')$('rSalvar').click()};
+const fecharNome=()=>{};
 
 // previa e PDF
 const itensPdf=()=>S.linhas.filter(l=>num(l.q));
@@ -411,11 +503,12 @@ function fechar(){$('previa').hidden=true;document.body.style.overflow=''}
 function editar(){fechar();ir('orcamento')}
 const previaCliente=()=>$('vCliente').textContent=[$('cliente').value,$('bairro').value,$('zap').value].filter(Boolean).join(' · ')||'Sem nome';
 ['cliente','bairro','zap'].forEach(id=>$('v_'+id).oninput=()=>{
-  $(id).value=$('v_'+id).value;$(id).oninput();previaCliente();
+  $('vNomeOk').hidden=true;$(id).value=$('v_'+id).value;$(id).oninput();previaCliente();
   arquivo=null;$('vPronto').hidden=true;$('vPdf').hidden=false;
 });
 $('ver').onclick=()=>{naoEntendido=[];abrirPrevia()};
-$('vMais').onclick=()=>{$('vExtra').hidden=false;$('vMais').hidden=true};
+$('vMais').onclick=()=>{$('vExtra').hidden=false;$('vMais').hidden=true;$('vNomeOk').hidden=true};
+$('vSalvarNome').onclick=()=>{salvar();$('vNomeOk').hidden=false;$('v_cliente').blur()};
 $('vEditar').onclick=editar;
 $('previa').onclick=e=>{if(e.target===$('previa'))editar()};
 
@@ -550,7 +643,7 @@ $('lgSalvar').onclick=()=>{const antes=S.logo;S.logo=logoNova;
   logoNova='';logo();dizer('Logo salva ✔')};
 $('lgDesfazer').onclick=()=>{logoNova='';logo();dizer('Desfeito.')};
 $('lgOriginal').onclick=()=>{S.logo='';salvar();logo();dizer('Voltou a logo da VBC ✔')};
-function ir(t){S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
+function ir(t){sairSelecao();S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 logo();linhas();
 // o orcamento que ja estava no aparelho entra no historico
@@ -564,6 +657,17 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 let rec=null,fluxo=null,partes=[],relogio=0,tela=null,cancelado=false,ocupado=false,url='';
 const aviso=t=>$('aviso').textContent=t;
 let ultimo=null,pedido=0;
+/* avisa antes de gravar quando esta sem internet ou o ultimo envio acabou de falhar */
+let foraAte=0,foraRelogio=0;
+function fora(ms){
+  if(ms!==undefined)foraAte=ms?Date.now()+ms:0;
+  const sim=!navigator.onLine||Date.now()<foraAte;
+  $('fora').hidden=!sim;$('fora').parentElement.classList.toggle('semServico',sim&&$('durante').hidden);
+  clearTimeout(foraRelogio);if(Date.now()<foraAte)foraRelogio=setTimeout(fora,foraAte-Date.now()+100);
+}
+addEventListener('online',()=>fora(0));addEventListener('offline',()=>fora());
+$('foraDeNovo').onclick=()=>fora(0);
+setTimeout(fora,0);
 let falado='';
 async function chamar(rota,corpo){
   let r,j;
@@ -596,7 +700,7 @@ function esperaErro(){
 function sairDaEspera(){pedido++;esperaFim();$('denovo').hidden=false;aviso('Toque em Tentar de novo ou no microfone para gravar.')}
 $('agVoltar').onclick=sairDaEspera;
 $('agDenovo').onclick=()=>transcrever();
-$('agMao').onclick=()=>{sairDaEspera();document.querySelector('nav [data-ir=orcamento]').click()};
+$('agMao').onclick=()=>{sairDaEspera();document.querySelector('[data-ir=orcamento]').click()};
 /* o audio fica guardado no aparelho ate o orcamento ficar pronto */
 const cofre=(modo,fn)=>new Promise(ok=>{try{
   const a=indexedDB.open('vbc-audio',1);a.onupgradeneeded=()=>a.result.createObjectStore('a');a.onerror=()=>ok(null);
@@ -619,7 +723,7 @@ async function transcrever(tentativa=0){
     aviso('Montando o orçamento…');espera('Montando o orçamento…');
     const o=await chamar('api/interpretar',{texto:(window.prefixoVoz?.()||'')+falado});
     if(meu!==pedido)return;
-    esperaFim();apagar();
+    esperaFim();apagar();fora(0);
     aviso(window.orcamentoDaVoz(o)?'Confira o que foi entendido. Para gravar de novo, toque no microfone.':'Não achei nenhum produto no áudio. Toque no microfone e fale de novo.');
   }catch(e){
     if(meu!==pedido)return;
@@ -629,6 +733,7 @@ async function transcrever(tentativa=0){
       if(meu===pedido)transcrever(1);
       return;
     }
+    fora(60000);
     aviso('Não deu certo. Toque em Tentar de novo.');$('denovo').hidden=false;esperaErro();
   }
 }
@@ -759,7 +864,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 @media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
 </style>
 <script>
-(()=>{const VERSAO=24,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=25,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
