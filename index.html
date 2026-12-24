@@ -72,7 +72,13 @@ audio{width:100%;margin-bottom:12px}
 #gravar:not(.gravando){animation:chama 1.6s ease-out infinite}
 @keyframes chama{0%{box-shadow:0 0 0 0 rgba(181,45,39,.55)}100%{box-shadow:0 0 0 20px rgba(181,45,39,0)}}
 @media(prefers-reduced-motion:reduce){#gravar:not(.gravando){animation:none}}
+#anel{position:relative;width:fit-content;max-width:100%;margin:0 auto 16px}#anel #liberar{position:relative;margin:0}#anel:has(#liberar[hidden]){display:none}
+#anel::before{content:"";position:absolute;inset:0;border-radius:28px;pointer-events:none;animation:pulso 1.4s ease-out infinite}
+#dicaEnviar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#dicaEnviar svg{flex:none;width:34px;height:48px;animation:desce .7s ease-in-out infinite alternate}
+@keyframes desce{from{transform:translateY(-6px)}to{transform:translateY(8px)}}
 #dicaEnviar{margin:8px 0 12px;padding:12px;font-size:23px;font-weight:800;line-height:1.35;color:#111;background:#F7DB4A;border-radius:12px}
+@media(max-width:400px){#dicaEnviar{font-size:20px;padding:12px 8px;gap:4px}#dicaEnviar svg{width:22px;height:34px}}
 #durante{flex-direction:column;align-items:stretch;scroll-margin-bottom:110px}
 #enviar{min-height:72px;font-size:26px;font-weight:800}
 #durante[hidden]{display:none}
@@ -91,7 +97,7 @@ audio{width:100%;margin-bottom:12px}
   <div class="duas">
     <div class="cartao centro">
       <p id="titulo1">Toque aqui para falar</p>
-      <microphone id="liberar" lang="pt-BR" hidden></microphone>
+      <div id="anel"><microphone id="liberar" lang="pt-BR" hidden></microphone></div>
       <button type="button" class="mic" id="gravar" aria-label="Gravar"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button type="button" id="chamada">👆 TOQUE NO MICROFONE PARA FALAR</button>
       <h2>Orçamento por áudio</h2>
@@ -99,7 +105,7 @@ audio{width:100%;margin-bottom:12px}
       
       <div id="pedir" role="dialog" aria-modal="true" hidden><div><div id="pedirTexto"></div><button type="button" id="pedirSim"></button><button type="button" id="pedirNao">Voltar</button></div></div>
       <p class="tempo" id="tempo" hidden>0:00</p>
-      <p id="dicaEnviar" hidden>Terminou de falar?<br>Aperte <b>ENVIAR</b></p>
+      <p id="dicaEnviar" hidden><svg viewBox="0 0 100 140" aria-hidden="true"><path d="M50 136 L4 82 H30 V4 H70 V82 H96 Z" fill="#173DA2"/></svg><span>Terminou de falar?<br>Toque abaixo</span><svg viewBox="0 0 100 140" aria-hidden="true"><path d="M50 136 L4 82 H30 V4 H70 V82 H96 Z" fill="#173DA2"/></svg></p>
       <div class="acoes" id="durante" hidden>
         <button type="button" class="cheio" id="enviar">✔ ENVIAR</button>
         <button type="button" id="cancelar">Cancelar</button>
@@ -559,8 +565,15 @@ function sairDaEspera(){pedido++;esperaFim();$('denovo').hidden=false;aviso('Toq
 $('agVoltar').onclick=sairDaEspera;
 $('agDenovo').onclick=()=>transcrever();
 $('agMao').onclick=()=>{sairDaEspera();document.querySelector('nav [data-ir=orcamento]').click()};
-async function transcrever(){
-  const audio=ultimo,meu=++pedido;$('denovo').hidden=true;
+/* o audio fica guardado no aparelho ate o orcamento ficar pronto */
+const cofre=(modo,fn)=>new Promise(ok=>{try{
+  const a=indexedDB.open('vbc-audio',1);a.onupgradeneeded=()=>a.result.createObjectStore('a');a.onerror=()=>ok(null);
+  a.onsuccess=()=>{const tx=a.result.transaction('a',modo),r=fn(tx.objectStore('a'));tx.oncomplete=()=>{a.result.close();ok(r.result)};tx.onerror=tx.onabort=()=>{a.result.close();ok(null)}};
+}catch(e){ok(null)}});
+const guardar=async b=>{const dados=await b.arrayBuffer();return cofre('readwrite',o=>o.put({dados,tipo:b.type,em:Date.now()},'ultimo'))};
+const apagar=()=>cofre('readwrite',o=>o.delete('ultimo'));
+async function transcrever(tentativa=0){
+  const audio=ultimo,meu=++pedido;$('denovo').hidden=true;$('denovo').textContent='Tentar de novo';
   if(audio.size>3e6){aviso('Áudio muito longo. Grave em partes menores.');return}
   try{
     if(!falado){
@@ -574,11 +587,16 @@ async function transcrever(){
     aviso('Montando o orçamento…');espera('Montando o orçamento…');
     const o=await chamar('api/interpretar',{texto:(window.prefixoVoz?.()||'')+falado});
     if(meu!==pedido)return;
-    esperaFim();
+    esperaFim();apagar();
     aviso(window.orcamentoDaVoz(o)?'Confira o que foi entendido. Para gravar de novo, toque no microfone.':'Não achei nenhum produto no áudio. Toque no microfone e fale de novo.');
   }catch(e){
     if(meu!==pedido)return;
     console.error(e);
+    if(!tentativa&&!/cota/i.test(e.message)){
+      espera('Tentando de novo…');await new Promise(r=>setTimeout(r,3000));
+      if(meu===pedido)transcrever(1);
+      return;
+    }
     aviso('Não deu certo. Toque em Tentar de novo.');$('denovo').hidden=false;esperaErro();
   }
 }
@@ -636,14 +654,14 @@ async function gravar(){
       if(cancelado){aviso('Gravação cancelada. Toque no microfone para gravar.');return}
       if(!audio.size){aviso('Não saiu áudio. Grave de novo.');return}
       url=URL.createObjectURL(audio);$('ouvir').src=url;$('ouvir').hidden=false;
-      ultimo=audio;falado='';transcrever();
+      ultimo=audio;falado='';if(!window.prefixoVoz?.())guardar(audio);transcrever();
     };
     if(url){URL.revokeObjectURL(url);url='';$('ouvir').removeAttribute('src');$('ouvir').hidden=true}
     pedido++;$('texto').hidden=$('denovo').hidden=true;
     rec.start(1000);
     const inicio=Date.now();$('tempo').textContent='0:00';
     relogio=setInterval(()=>{const s=Math.floor((Date.now()-inicio)/1000);$('tempo').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0')},250);
-    estado(true);aviso(window.dicaVoz?.()||'Gravando. Pode pausar à vontade. Toque em Enviar quando terminar.');
+    estado(true);aviso(window.dicaVoz?.()||'Gravando. Pode pausar à vontade.');
     navigator.wakeLock?.request('screen').then(w=>{if(rec)tela=w;else w.release()}).catch(()=>{});
   }catch(e){
     soltar();
@@ -681,7 +699,14 @@ const parar=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
 $('gravar').onclick=()=>{window.fimValor?.();gravar()};
 $('enviar').onclick=parar;
 $('chamada').onclick=()=>$('gravar').click();
-$('denovo').onclick=transcrever;
+$('denovo').onclick=()=>transcrever();
+cofre('readonly',o=>o.get('ultimo')).then(g=>{
+  if(!g||rec||ultimo)return;
+  if(Date.now()-g.em>864e5){apagar();return}
+  ultimo=new Blob([g.dados],{type:g.tipo});
+  $('denovo').textContent='Montar o áudio guardado';$('denovo').hidden=false;
+  aviso('Tem um áudio guardado que ainda não virou orçamento.');
+});
 $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 })();
 </script>
@@ -702,7 +727,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 @media(orientation:landscape) and (max-height:520px){#seta svg{width:36px;height:36px;margin-bottom:6px}#seta div{padding:6px 8px 8px}#seta span{font-size:16px}#seta strong{max-width:340px;margin:4px auto 0;padding:5px 8px;font-size:19px}#titulo1{font-size:22px}}
 </style>
 <script>
-(()=>{const VERSAO=22,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=23,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
