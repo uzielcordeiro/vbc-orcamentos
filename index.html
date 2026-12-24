@@ -63,7 +63,9 @@ main{padding:20px 16px}
 audio{width:100%;margin-bottom:12px}
 .centro{text-align:center}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
-#liberar{display:block;width:260px;max-width:100%;height:56px;margin:0 auto 14px;font-size:18px;font-weight:700;color:#fff;background-color:#173DA2;border-radius:14px}
+#liberar{display:block;width:220px;max-width:100%;height:56px;margin:0 auto 16px;font-size:20px;font-weight:700;color:#fff;background-color:#B52D27;border-radius:28px}
+#titulo1{display:none;margin:18px 0 16px;font-size:30px;font-weight:800;line-height:1.2}
+.bloq #titulo1{display:block}.bloq #gravar,.bloq #chamada,.bloq h2{display:none!important}
 #liberar[hidden]{display:none}
 #chamada{display:block;width:100%;min-height:60px;margin:14px 0 4px;padding:12px 10px;font-size:21px;font-weight:800;line-height:1.25;color:#fff;background:#B52D27;border:0;border-radius:14px}
 #chamada[hidden],#dicaEnviar[hidden]{display:none}
@@ -88,11 +90,13 @@ audio{width:100%;margin-bottom:12px}
   <h1>Início</h1><p class="sub">Fale o serviço, confira e mande o PDF.</p>
   <div class="duas">
     <div class="cartao centro">
+      <p id="titulo1">Toque aqui para falar</p>
+      <microphone id="liberar" lang="pt-BR" hidden></microphone>
       <button type="button" class="mic" id="gravar" aria-label="Gravar"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
       <button type="button" id="chamada">👆 TOQUE NO MICROFONE PARA FALAR</button>
       <h2>Orçamento por áudio</h2>
       <p class="sub" id="aviso" role="status">Toque no microfone para gravar.</p>
-      <microphone id="liberar" lang="pt-BR" hidden></microphone>
+      
       <div id="pedir" role="dialog" aria-modal="true" hidden><div><div id="pedirTexto"></div><button type="button" id="pedirSim"></button><button type="button" id="pedirNao">Voltar</button></div></div>
       <p class="tempo" id="tempo" hidden>0:00</p>
       <p id="dicaEnviar" hidden>Terminou de falar?<br>Aperte <b>ENVIAR</b></p>
@@ -619,7 +623,7 @@ async function gravar(){
   }
   avisado=false;
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){aviso('Este navegador não consegue gravar. Tente no Safari ou no Chrome.');return}
-  ocupado=true;$('liberar').hidden=true;aviso('Liberando o microfone…');
+  ocupado=true;umSo(false);aviso('Liberando o microfone…');
   try{
     fluxo=await navigator.mediaDevices.getUserMedia({audio:true});
     const tipo=['audio/mp4;codecs=mp4a.40.2','audio/webm;codecs=opus','audio/mp4'].find(t=>MediaRecorder.isTypeSupported(t));
@@ -646,16 +650,22 @@ async function gravar(){
   }finally{ocupado=false}
 }
 const passos=()=>{
+  umSo(false);
   aviso('O microfone está bloqueado.');
   janela(/Android/i.test(navigator.userAgent)?'O microfone está bloqueado.<ol><li>Abra o <b>Chrome</b> e toque nos <b>⋮</b></li><li>Configurações</li><li>Configurações do site</li><li>Microfone</li><li>Toque em <b>vbc-orcamentos</b> e em <b>Permitir</b></li></ol>':'O microfone está bloqueado. Libere o microfone para este site e toque de novo.','ENTENDI');
 };
+// Um microfone só: bloqueado, o botão do Chrome fica no lugar do nosso
+function umSo(sim){
+  $('gravar').parentElement.classList.toggle('bloq',sim);$('liberar').hidden=!sim;
+  if(sim)aviso('Depois toque em PERMITIR DESTA VEZ.');
+}
+if(ANDROID&&window.HTMLMicrophoneElement)estadoMic().then(st=>{if(st==='denied'&&!rec&&!ocupado)umSo(true)});
 async function bloqueado(){
   if(await estadoMic()==='prompt'){aviso('Não foi liberado. Toque no botão vermelho de novo e escolha '+(ANDROID?'PERMITIR DESTA VEZ.':'PERMITIR AO VISITAR O SITE.'));return}
   if(!window.HTMLMicrophoneElement){passos();return}
-  const mostrar=()=>{$('liberar').hidden=false;aviso('Toque no botão abaixo e depois em PERMITIR DESTA VEZ. Se pedir de novo outro dia, é normal: toque em PERMITIR DESTA VEZ outra vez.');setTimeout(()=>$('liberar').scrollIntoView({block:'center'}),100)};
-  if(ANDROID&&avisosMic<MAX_AVISOS)guiaGoogle(['Continuar sem permissão','Permitir desta vez'],mostrar);else mostrar();
+  umSo(true);
 }
-$('liberar').addEventListener('track',()=>{$('liberar').track?.stop();$('liberar').hidden=true;gravar()});
+$('liberar').addEventListener('track',()=>{$('liberar').track?.stop();umSo(false);gravar()});
 $('liberar').addEventListener('error',passos);
 const parar=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
 $('gravar').onclick=()=>{window.fimValor?.();gravar()};
@@ -667,7 +677,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=19,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=20,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
