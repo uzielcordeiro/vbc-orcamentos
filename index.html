@@ -186,6 +186,41 @@ td:nth-child(3){white-space:nowrap}
   </div>
 </section>
 </main>
+<style>
+#aguarde{position:fixed;inset:0;z-index:70;display:flex;overflow:auto;padding:18px;background:#173DA2;color:#fff;text-align:center}
+#aguarde>div{margin:auto;width:100%;max-width:420px}
+.roda{width:84px;height:84px;margin:0 auto 20px;border:10px solid rgba(255,255,255,.3);border-top-color:#F7DB4A;border-radius:50%;animation:gira 1s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+#aguarde h2{color:#fff;font-size:42px;margin:0 0 10px}
+#aguarde p{font-size:23px;font-weight:700;margin:0 0 16px}
+#agEtapa{color:#F7DB4A}
+#aguarde button{display:block;width:100%;min-height:60px;margin-top:12px;font-size:21px;border-color:#fff}
+.gg{margin:12px 0;padding:12px;border:2px dashed #8A93A8;border-radius:16px;background:#F2F4F8;font-size:17px;font-weight:600;cursor:pointer}
+.gg i{display:block;margin-top:8px;padding:12px 8px;border-radius:30px;background:#DDE3EF;color:#6B7385;font-style:normal}
+.gg i.alvo{background:#F7DB4A;color:#111;border:4px solid #B52D27;font-size:21px;font-weight:800}
+.gg em{display:block;margin-top:4px;font-style:normal;font-size:22px;font-weight:800;color:#B52D27}
+@media(orientation:landscape) and (max-height:520px){
+#app{max-width:700px;padding-bottom:76px}
+aside{padding:6px 16px 0}.marca{margin-bottom:6px;gap:8px}.logo{width:34px;height:34px}.marca br{display:none}.marca small{margin-left:6px}
+nav{max-width:700px;padding:4px 10px calc(4px + env(safe-area-inset-bottom))}nav button{min-height:44px;padding:6px}
+main{padding:8px 16px}h1{font-size:20px;margin:0}.sub{margin-bottom:8px}.cartao{padding:12px}
+.mic{width:72px;height:72px;margin-bottom:8px}.mic svg{width:34px;height:34px}
+#chamada{min-height:48px;margin-top:8px;font-size:19px}
+#durante{scroll-margin-bottom:64px}
+#pedir{padding:8px}#pedir>div{max-width:620px;padding:12px;font-size:18px}
+.gg i{display:inline-block;margin:4px;padding:8px 10px;vertical-align:middle}.gg i.alvo{font-size:18px}
+.roda{width:44px;height:44px;border-width:6px;margin-bottom:8px}#aguarde h2{font-size:28px}#aguarde p{font-size:18px;margin-bottom:8px}#aguarde button{min-height:48px;margin-top:8px}
+}
+</style>
+<div id="aguarde" role="alertdialog" aria-modal="true" aria-label="Aguarde" hidden><div aria-live="polite">
+  <div class="roda" id="agRoda"></div>
+  <h2 id="agTitulo">AGUARDE…</h2>
+  <p id="agEtapa"></p>
+  <p id="agCalma">Não precisa apertar nada.<br>Leva alguns segundos.</p>
+  <button type="button" id="agDenovo" hidden>Tentar de novo</button>
+  <button type="button" id="agMao" hidden>Montar na mão</button>
+  <button type="button" id="agVoltar" hidden>Voltar</button>
+</div></div>
 </div>
 <style>
 .alerta{display:block;color:#9A5200;font-weight:600}
@@ -500,25 +535,47 @@ async function chamar(rota,corpo){
   if(!r.ok)throw new Error(j.erro||'Não consegui falar com o servidor.');
   return j;
 }
+let agRelogio=0;
+function espera(etapa){
+  clearTimeout(agRelogio);
+  $('agTitulo').textContent='AGUARDE…';$('agEtapa').textContent=etapa;
+  $('agRoda').hidden=$('agCalma').hidden=false;
+  $('agDenovo').hidden=$('agMao').hidden=$('agVoltar').hidden=true;
+  $('aguarde').hidden=false;
+  agRelogio=setTimeout(()=>$('agVoltar').hidden=false,30000);
+}
+function esperaFim(){clearTimeout(agRelogio);$('aguarde').hidden=true}
+function esperaErro(texto){
+  clearTimeout(agRelogio);
+  $('agTitulo').textContent='Não deu certo';$('agEtapa').textContent=texto;
+  $('agRoda').hidden=$('agCalma').hidden=true;
+  $('agDenovo').hidden=$('agMao').hidden=$('agVoltar').hidden=false;
+}
+function sairDaEspera(){pedido++;esperaFim();$('denovo').hidden=false;aviso('Toque em Tentar de novo ou no microfone para gravar.')}
+$('agVoltar').onclick=sairDaEspera;
+$('agDenovo').onclick=()=>transcrever();
+$('agMao').onclick=()=>{sairDaEspera();document.querySelector('nav [data-ir=orcamento]').click()};
 async function transcrever(){
   const audio=ultimo,meu=++pedido;$('denovo').hidden=true;
   if(audio.size>3e6){aviso('Áudio muito longo. Grave em partes menores.');return}
   try{
     if(!falado){
-      $('texto').hidden=true;aviso('Transformando em texto…');
+      $('texto').hidden=true;aviso('Transformando em texto…');espera('Ouvindo o áudio…');
       const dados=await new Promise((ok,nao)=>{const f=new FileReader();f.onload=()=>ok(f.result.slice(f.result.indexOf('base64,')+7));f.onerror=nao;f.readAsDataURL(audio)});
       const j=await chamar('api/transcrever',{audio:dados,tipo:audio.type});
       if(meu!==pedido)return;
       if(!j.texto)throw new Error('Não consegui transformar em texto.');
       falado=j.texto;$('texto').textContent=falado;$('texto').hidden=false;
     }
-    aviso('Montando o orçamento…');
+    aviso('Montando o orçamento…');espera('Montando o orçamento…');
     const o=await chamar('api/interpretar',{texto:(window.prefixoVoz?.()||'')+falado});
     if(meu!==pedido)return;
+    esperaFim();
     aviso(window.orcamentoDaVoz(o)?'Confira o que foi entendido. Para gravar de novo, toque no microfone.':'Não achei nenhum produto no áudio. Toque no microfone e fale de novo.');
   }catch(e){
     if(meu!==pedido)return;
-    aviso(e instanceof TypeError?'Sem internet. Toque em Tentar de novo.':e.message);$('denovo').hidden=false;
+    const m=e instanceof TypeError?'Sem internet. Toque em Tentar de novo.':e.message;
+    aviso(m);$('denovo').hidden=false;esperaErro(m);
   }
 }
 function estado(gravando){
@@ -541,12 +598,21 @@ function janela(html,sim,acao){
   $('pedirNao').hidden=!acao;$('pedirNao').onclick=()=>$('pedir').hidden=true;
   $('pedir').hidden=false;
 }
+// Android: desenho da janela do Google antes dela aparecer, no máximo 3 vezes
+const ANDROID=/Android/i.test(navigator.userAgent),MAX_AVISOS=3;
+let avisosMic=0;try{avisosMic=+localStorage.getItem('vbc-aviso-mic')||0}catch(e){}
+function guiaGoogle(botoes,acao){
+  try{localStorage.setItem('vbc-aviso-mic',++avisosMic)}catch(e){avisosMic++}
+  janela('Vai aparecer isto, do Google:<div class="gg" onclick="document.getElementById(\'pedirSim\').click()">'+botoes.map(b=>b==='Permitir desta vez'?'<i class="alvo">PERMITIR DESTA VEZ</i><em>👆 TOQUE NESTE</em>':'<i>'+b+'</i>').join('')+'</div>','ENTENDI, CONTINUAR',acao);
+}
 async function gravar(){
   if(rec||ocupado)return;
   // Só no Chrome (Android e computador): antes da pergunta, mostra onde tocar
   if(!avisado&&/Chrome\//.test(navigator.userAgent)){
     ocupado=true;const st=await estadoMic();ocupado=false;
-    if(st==='prompt'){
+    if(st==='prompt'&&ANDROID){
+      if(avisosMic<MAX_AVISOS){guiaGoogle(['Permitir ao visitar o site','Permitir desta vez','Nunca permitir'],()=>{avisado=true;gravar()});return}
+    }else if(st==='prompt'){
       janela('Vai aparecer uma pergunta.<br>Toque em<strong>PERMITIR AO VISITAR O SITE</strong>Não apareceu essa opção? Toque em<strong>PERMITIR DESTA VEZ</strong>','CONTINUAR',()=>{avisado=true;gravar()});
       return;
     }
@@ -584,9 +650,10 @@ const passos=()=>{
   janela(/Android/i.test(navigator.userAgent)?'O microfone está bloqueado.<ol><li>Abra o <b>Chrome</b> e toque nos <b>⋮</b></li><li>Configurações</li><li>Configurações do site</li><li>Microfone</li><li>Toque em <b>vbc-orcamentos</b> e em <b>Permitir</b></li></ol>':'O microfone está bloqueado. Libere o microfone para este site e toque de novo.','ENTENDI');
 };
 async function bloqueado(){
-  if(await estadoMic()==='prompt'){aviso('Não foi liberado. Toque no botão vermelho de novo e escolha PERMITIR AO VISITAR O SITE.');return}
+  if(await estadoMic()==='prompt'){aviso('Não foi liberado. Toque no botão vermelho de novo e escolha '+(ANDROID?'PERMITIR DESTA VEZ.':'PERMITIR AO VISITAR O SITE.'));return}
   if(!window.HTMLMicrophoneElement){passos();return}
-  $('liberar').hidden=false;aviso('Toque no botão abaixo e depois em PERMITIR DESTA VEZ. Se pedir de novo outro dia, é normal: toque em PERMITIR DESTA VEZ outra vez.');
+  const mostrar=()=>{$('liberar').hidden=false;aviso('Toque no botão abaixo e depois em PERMITIR DESTA VEZ. Se pedir de novo outro dia, é normal: toque em PERMITIR DESTA VEZ outra vez.');setTimeout(()=>$('liberar').scrollIntoView({block:'center'}),100)};
+  if(ANDROID&&avisosMic<MAX_AVISOS)guiaGoogle(['Continuar sem permissão','Permitir desta vez'],mostrar);else mostrar();
 }
 $('liberar').addEventListener('track',()=>{$('liberar').track?.stop();$('liberar').hidden=true;gravar()});
 $('liberar').addEventListener('error',passos);
@@ -600,7 +667,7 @@ $('cancelar').onclick=()=>{window.fimValor?.();cancelado=true;parar()};
 </script>
 <button id="atualizar" hidden style="position:fixed;left:50%;transform:translateX(-50%);top:calc(104px + env(safe-area-inset-top));z-index:99;width:max-content;max-width:92vw;border:0;border-radius:999px;padding:14px 22px;background:#173DA2;color:#fff;font:700 15px system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3);cursor:pointer">Atualização disponível. Toque para atualizar.</button>
 <script>
-(()=>{const VERSAO=18,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=19,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
