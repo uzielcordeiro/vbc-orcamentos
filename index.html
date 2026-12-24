@@ -367,6 +367,12 @@ function boot(dados){
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(dados&&dados.linhas)S=dados;
 S.precos={...PADRAO,...S.precos};
+/* v34 (pedido do dono): a logo da VBC volta sozinha em todos os aparelhos; a imagem antiga fica guardada no "Desfazer" */
+if(S.logoVer!==34){
+  if(S.logo){S.logoAntes=S.logo;S.logo=''}
+  S.logoVer=34;
+  try{const g=JSON.parse(localStorage.getItem(KEY));if(g){g.logo=S.logo;if(S.logoAntes!==undefined)g.logoAntes=S.logoAntes;g.logoVer=34;localStorage.setItem(KEY,JSON.stringify(g))}}catch(e){}
+}
 const $=i=>document.getElementById(i);
 const salvar=()=>{guardar();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}listar()};
 window.claude?.hot?.snapshot(()=>S);
@@ -991,7 +997,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=33,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=34,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
