@@ -1,15 +1,15 @@
 // Recebe o texto falado e devolve os itens do orcamento. A chave fica so na Vercel (GEMINI_API_KEY).
-const PRODUTOS={'Calha beiral':[30,40],'Calha interna':[50,60,70],'Rufo':[30,35,120],'Pingadeira':[30,35],'Rufo pingadeira':[50,60,70],'Condutor':[35,40,50],'Revestimento (parede)':[120],'Suporte de calha':[],'Cola PU':[],'Parafuso':[],'Mão de obra':[],'Retirar calha velha, remover e recolocar telhas':[],'Chaminé de zinco':[],'Pingadeira moldurada':[],'Remoção de telhado':[],'Instalação de telhas novas':[],'Instalação de gesso estruturado':[],'Instalação de gesso aramado':[]};
+const PRODUTOS={'Calha beiral':[30,40],'Calha interna':[50,60,70],'Rufo':[30,35,120],'Pingadeira':[30,35],'Rufo pingadeira':[50,60,70],'Condutor':[35,40,50],'Revestimento (parede)':[120],'Retirar calha velha, remover e recolocar telhas':[],'Chaminé de zinco':[],'Pingadeira moldurada':[],'Remoção de telhado':[],'Instalação de telhas novas':[],'Instalação de gesso estruturado':[],'Instalação de gesso aramado':[]};
 const REGRAS=`Você monta orçamentos de uma empresa de calhas. Leia o texto ditado e devolva os dados.
 Produtos e chapas que existem: ${Object.entries(PRODUTOS).map(([n,c])=>n+(c.length?' (chapas '+c.join(', ')+')':' (sem chapa)')).join('; ')}.
 Regras:
 - Use só o que foi dito. Nunca invente item, chapa ou quantidade.
-- Se a pessoa se corrigir, vale o que ela disse por último (ex.: "dois suportes, três suportes" = 3). Se disser "mais", some.
+- Se a pessoa se corrigir, vale o que ela disse por último (ex.: "dois rufos, três rufos" = 3). Se disser "mais", some.
 - Repetir o nome de um item sem dar nova quantidade não cria item novo.
 - Se a correção formar um item que não existe na chapa dita e a primeira versão existir (ex.: "calha de beiral interna" na chapa 30), use o que existe e explique em "duvida".
 - Se o item não tiver chapa dita, use a última chapa falada quando ela existir para o produto e avise em "duvida"; senão chapa 0.
 - Se disserem uma chapa que não existe para o produto, mantenha a chapa dita e explique em "duvida".
-- quantidade 0 quando não foi dita (mão de obra sem número = 1). Metros para calhas, rufos, pingadeiras, condutor, revestimento, pingadeira moldurada, telhado, telhas e gesso; unidades para os outros.
+- quantidade 0 quando não foi dita. Metros para calhas, rufos, pingadeiras, condutor, revestimento, pingadeira moldurada, telhado, telhas e gesso; unidades para os outros.
 - "Retirar calha velha, remover e recolocar telhas": use quando falarem em tirar a calha velha e/ou tirar e devolver (recolocar) as telhas. "Remoção de telhado": tirar o telhado, sem devolver. "Instalação de telhas novas": colocar telhas novas. Calha nova é cobrada à parte, só se for dita.
 - "Pingadeira moldurada" é diferente de "Pingadeira". Chaminé (de zinco) sem número = quantidade 1.
 - "forro", "gesso" e "forro de gesso" são a mesma coisa, falem como falarem. Com "estruturado" = "Instalação de gesso estruturado"; com "aramado" = "Instalação de gesso aramado". Se não disserem qual dos dois, use "Instalação de gesso estruturado" e escreva em "duvida": "Estruturado ou aramado?".

@@ -1,5 +1,5 @@
 // Recebe o audio gravado no app e devolve o texto. A chave fica so na Vercel (GEMINI_API_KEY).
-const NOMES=['Calha beiral','Calha interna','Rufo','Pingadeira','Rufo pingadeira','Condutor','Revestimento','Suporte de calha','Cola PU','Parafuso','Mão de obra','chapa','metros','zona sul','zona norte'];
+const NOMES=['Calha beiral','Calha interna','Rufo','Pingadeira','Rufo pingadeira','Condutor','Revestimento','chapa','metros','zona sul','zona norte'];
 module.exports=async(req,res)=>{
   const erro=(c,m)=>res.status(c).json({erro:m});
   if(req.method!=='POST')return erro(405,'Use o app para enviar o áudio.');
