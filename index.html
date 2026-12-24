@@ -642,7 +642,7 @@ async function montarPdf(){
   const vbc=nome1==='VBC Calhas'&&nome2==='e Multisserviços';
   const titulo=quebra(vbc?nome1+' '+nome2:nome1,17,D-x),baixo=!vbc&&nome2?quebra(nome2,13,D-x):[];
   escreve(titulo,x,y+7,17,tintaNome());
-  if(baixo.length)escreve(baixo,x,y+7+titulo.length*6.6,13,tintaNome());
+  if(baixo.length)escreve(baixo,x,y+7+titulo.length*6.6-1.6,13,tintaNome());
   y+=Math.max(alto,titulo.length*7+baixo.length*5.5+3)+7;
   for(const t of [$('nome').value,$('fone').value,$('cidade').value].filter(Boolean)){
     const linhasT=quebra(t,13,D-M);escreve(linhasT,M,y,13);y+=linhasT.length*6;
@@ -682,9 +682,9 @@ async function montarPdf(){
   if(y+28+56>A){d.addPage([L,A]);y=M}else y+=28;y+=5;
   const nomes=[['instagram','Instagram'],['whatsapp','WhatsApp'],['tiktok','TikTok'],['facebook','Facebook'],['youtube','YouTube']],col=(D-M)/5;
   const URL_={instagram:'https://www.instagram.com/vbccalhas/',whatsapp:'https://wa.me/5569992770815',tiktok:'https://www.tiktok.com/@vbc.mult.serv',facebook:'https://www.facebook.com/profile.php?id=61594205030021',youtube:'https://www.youtube.com/@VBCCalhasEMultiservi%C3%A7os',ag:'https://www.instagram.com/agenciaumpasso/'};
-  escreve('Clique nos \u00edcones',L/2,y+7,13.5,preto,{align:'center'});
+  escreve('Redes sociais da VBC Calhas: clique nos \u00edcones',L/2,y+7,11.5,preto,{align:'center'});
   nomes.forEach(([k,t],i)=>{const c=M+col*i+col/2;d.addImage(IC[k],'PNG',c-4,y+11.5,8,8);escreve(t,c,y+23.5,10,'#1F2937',{align:'center'});d.link(c-col/2+1,y+10.5,col-2,15,{url:URL_[k]})});
-  const yr=y+36;fonte(10);const a='Desenvolvido por:',b='@agenciaumpasso',la=d.getTextWidth(a),lb=d.getTextWidth(b),x0=(L-(la+lb+11))/2,xb=x0+la+11;
+  const yr=y+36;fonte(10);const a='APP desenvolvido por:',b='@agenciaumpasso',la=d.getTextWidth(a),lb=d.getTextWidth(b),x0=(L-(la+lb+11))/2,xb=x0+la+11;
   const tl='Clique no link da ag\u00eancia';escreve(a,x0,yr,10,'#8A93A6');d.addImage(IC.ag,'PNG',x0+la+1.5,yr-5.3,8,8);escreve(b,xb,yr,10,azul);d.setDrawColor(azul);d.setLineWidth(.3);d.line(xb,yr+.9,xb+lb,yr+.9);d.link(x0,yr-5.3,la+lb+11,8,{url:URL_.ag});
   fonte(10);const xs=xb+d.getTextWidth('@agencia');d.setFillColor('#D11F1A');d.triangle(xs-2.2,yr+5,xs+2.2,yr+5,xs,yr+2,'F');d.rect(xs-.7,yr+4.9,1.4,6.6,'F');
   escreve(tl,xs-4,yr+11.5,10.5,preto,{align:'right'});fonte(10.5);const wt=d.getTextWidth(tl);d.link(xs-4-wt,yr+7.5,wt+7,5.5,{url:URL_.ag});
@@ -1165,7 +1165,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=42,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=43,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
