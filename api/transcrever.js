@@ -13,8 +13,10 @@ module.exports=async(req,res)=>{
   const mime=String(tipo).startsWith('audio/webm')?'audio/webm':'audio/m4a';
   let r,d;
   // Se o Google falhar (limite, erro ou demora), usa a reserva.
+  let semVoz=false;
   const daReserva=async()=>{
     const x=await reserva('/ouvir',{audio},25000);
+    semVoz=!!x?.acabou;
     return x&&x.texto?(res.status(200).json({texto:x.texto}),true):false;
   };
   try{
@@ -35,6 +37,7 @@ module.exports=async(req,res)=>{
   if(!r.ok){
     console.error('Google',r.status,JSON.stringify(d).slice(0,500));
     if(await daReserva())return;
+    if(r.status===429&&semVoz)return res.status(429).json({erro:'A voz acabou por hoje.',acabou:true});
     if(r.status===429)return erro(429,'Acabou a cota grátis do Google por agora. Tente mais tarde.');
     return erro(502,'O Google recusou o áudio (erro '+r.status+'): '+String(d.error?.message||'').slice(0,160));
   }

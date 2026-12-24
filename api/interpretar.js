@@ -33,8 +33,10 @@ module.exports=async(req,res)=>{
   const falado=String((req.body||{}).texto||'').slice(0,6000);
   if(!falado)return erro(400,'Não chegou texto.');
   let r,d;
+  let semVoz=false;
   const daReserva=async()=>{
     const x=await reserva('/montar',{regras:REGRAS,texto:falado,esquema:ESQUEMA},25000);
+    semVoz=!!x?.acabou;
     const o=x&&x.dados;
     return o&&Array.isArray(o.itens)&&o.itens.length?(res.status(200).json(o),true):false;
   };
@@ -53,6 +55,7 @@ module.exports=async(req,res)=>{
   if(!r)return erro(504,'O Google demorou demais para responder. Toque em Tentar de novo.');
   if(!r.ok){
     console.error('Google',r.status,JSON.stringify(d).slice(0,500));
+    if(r.status===429&&semVoz)return res.status(429).json({erro:'A voz acabou por hoje.',acabou:true});
     if(r.status===429)return erro(429,'Acabou a cota grátis do Google por agora. Tente mais tarde.');
     return erro(502,'O Google não conseguiu montar o orçamento (erro '+r.status+'): '+String(d.error?.message||'').slice(0,160));
   }
