@@ -22,6 +22,7 @@ const texto={type:'string'};
 const ESQUEMA={type:'object',properties:{cliente:texto,bairro:texto,telefone:texto,
   itens:{type:'array',items:{type:'object',properties:{produto:{type:'string',enum:Object.keys(PRODUTOS)},chapa:{type:'integer'},quantidade:{type:'number'},valor:{type:'number'},duvida:texto},required:['produto','chapa','quantidade','valor','duvida']}},
   nao_entendido:{type:'array',items:texto}},required:['cliente','bairro','telefone','itens','nao_entendido']};
+const reserva=require('./_reserva');
 module.exports=async(req,res)=>{
   const erro=(c,m)=>res.status(c).json({erro:m});
   if(req.method!=='POST')return erro(405,'Use o app para montar o orçamento.');
@@ -32,6 +33,11 @@ module.exports=async(req,res)=>{
   const falado=String((req.body||{}).texto||'').slice(0,6000);
   if(!falado)return erro(400,'Não chegou texto.');
   let r,d;
+  const daReserva=async()=>{
+    const x=await reserva('/montar',{regras:REGRAS,texto:falado,esquema:ESQUEMA},25000);
+    const o=x&&x.dados;
+    return o&&Array.isArray(o.itens)&&o.itens.length?(res.status(200).json(o),true):false;
+  };
   // Cada IA tem um prazo; se travar ou falhar, tenta a reserva.
   for(const [modelo,prazo] of [['gemini-3.8-flash',12000],['gemini-3.5-flash-lite',15000]]){
     try{
@@ -43,6 +49,7 @@ module.exports=async(req,res)=>{
     }catch(e){console.error('Google',modelo,e.name);r=null;continue}
     if(![404,429,500,502,503,504].includes(r.status))break;
   }
+  if((!r||!r.ok)&&await daReserva())return;
   if(!r)return erro(504,'O Google demorou demais para responder. Toque em Tentar de novo.');
   if(!r.ok){
     console.error('Google',r.status,JSON.stringify(d).slice(0,500));
@@ -54,5 +61,5 @@ module.exports=async(req,res)=>{
     const o=JSON.parse(saida);
     if(!Array.isArray(o.itens))throw 0;
     res.status(200).json(o);
-  }catch(e){erro(502,'Não entendi a resposta do Google. Toque em Tentar de novo.')}
+  }catch(e){if(!await daReserva())erro(502,'Não entendi a resposta do Google. Toque em Tentar de novo.')}
 };
