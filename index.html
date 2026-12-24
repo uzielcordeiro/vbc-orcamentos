@@ -218,7 +218,7 @@ td:nth-child(3){white-space:nowrap}
   <h1>Orçamento</h1><p class="sub">Toque no item ou no número para mudar.</p>
   <div class="cartao">
     <div class="campos">
-      <label>Cliente<input id="cliente" placeholder="Nome"></label>
+      <div class="comSalvar"><label>Cliente<input id="cliente" placeholder="Nome"></label><button type="button" id="cSalvar">Salvar</button></div>
       <label>Bairro (opcional)<input id="bairro"></label>
       <label>Número do cliente (opcional)<input id="zap" inputmode="tel"></label>
     </div>
@@ -252,13 +252,16 @@ td:nth-child(3){white-space:nowrap}
   <div class="cartao">
     <div class="campos">
       <label>Seu nome<input id="nome" value="Valdemir Botelho"></label>
-      <label>Empresa<input id="empresa" value="VBC Calhas e Multisserviços"></label>
+      <label>Nome da empresa<input id="empresa" value="VBC Calhas"></label>
+      <label>Linha de baixo (opcional)<input id="empresa2" value="e Multisserviços"></label>
+      <div id="cores"></div>
       <label>WhatsApp<input id="fone" value="(69) 99277-0815"></label>
       <label>Cidade<input id="cidade" value="Porto Velho - RO"></label>
     </div>
   </div>
   <div class="cartao centro" id="cartaoLogo">
     <h2>Logo da empresa</h2>
+    <p id="lgFormato">Formato aceito: PNG ou JPG<br>Tamanho ideal: 1000 × 1000 pixels<br>(imagem quadrada)</p>
     <img id="lgVer" alt="Logo que vai no orçamento">
     <p id="lgAviso" role="status"></p>
     <input id="arquivo" type="file" accept="image/*" hidden>
@@ -326,10 +329,53 @@ main{padding:8px 16px}h1{font-size:20px;margin:0}.sub{margin-bottom:8px}.cartao{
 .folha label{display:flex;flex-direction:column;font-size:14px;color:var(--cinza);margin-top:8px}
 a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radius:10px;padding:10px;color:var(--azul);font-weight:700;text-decoration:none}
 </style>
+<style>
+.comSalvar{position:relative}.comSalvar label{margin:0}
+#cSalvar{position:absolute;right:0;top:-10px;min-height:0;height:30px;padding:0 14px;font-size:14px;border-width:1.5px;border-radius:15px}
+#cSalvar::after{content:"";position:absolute;inset:-8px -6px -2px}
+#cSalvar.ok{color:#0F6B3A;border-color:#0F6B3A}
+#lgFormato{margin:0 auto 12px;max-width:340px;padding:12px 8px;background:#E8EDFA;border-radius:12px;font-size:17px;font-weight:700}
+#cores>p{margin:6px 0;font-size:14px;color:var(--cinza)}
+.topoVer{display:flex;align-items:center;gap:12px;padding:12px;border-radius:12px;color:#fff}
+.topoVer img{width:56px;height:56px;border-radius:13px;border:2px solid #fff;object-fit:contain;background:#fff;flex:none}
+.topoVer div{min-width:0;overflow-wrap:anywhere}.topoVer strong{font-size:20px}.topoVer small{font-size:15px}
+.corBloco{margin-top:14px;padding-top:14px;border-top:2px solid var(--linha)}.corBloco>b{font-size:18px}
+.bolas{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+.bolas .bola{width:40px;height:40px;min-height:0;flex:none;padding:0;border-radius:20px;border:3px solid #fff;box-shadow:0 0 0 1px #9AA5BD}
+.bolas .bola.sel{box-shadow:0 0 0 4px var(--tinta)}
+.bolas .outraCor{display:flex;align-items:center;gap:8px;border-radius:22px;border-color:#9AA5BD;color:var(--tinta);font-size:15px;padding:8px 14px}
+.outraCor i{width:22px;height:22px;border-radius:11px;background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+#corJanela{position:fixed;inset:0;z-index:60;display:flex;overflow:auto;padding:20px;background:rgba(10,20,45,.6)}
+#corJanela>div{margin:auto;width:100%;max-width:380px;background:#fff;border-radius:18px;padding:18px}
+#corJanela h2{color:var(--tinta);font-size:19px;margin-bottom:10px}
+#corJanela p{font-size:15px;color:var(--cinza);margin:10px 0}
+#corQuadro,#corTom{position:relative;touch-action:none;cursor:pointer}
+#corQuadro{height:min(200px,34vh);min-height:110px;border-radius:12px}
+#corTom{height:34px;border-radius:17px;margin:16px 0;background:linear-gradient(to right,red,yellow,lime,cyan,blue,magenta,red)}
+#corPonto,#corMarca{position:absolute;width:34px;height:34px;margin-left:-17px;border-radius:17px;border:4px solid #fff;box-shadow:0 0 6px #000;pointer-events:none}
+#corPonto{margin-top:-17px}#corMarca{top:0}
+#corJanela button{display:block;width:100%;margin-top:10px}
+@media(orientation:landscape) and (max-height:520px){
+#corJanela{padding:8px}#corJanela>div{max-width:640px;padding:12px;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;grid-template-rows:auto auto auto auto auto}
+#corTitulo{grid-column:1/-1;margin:0 0 8px}#corVer{grid-column:1;grid-row:2;align-self:start}#corJanela p{grid-column:1;grid-row:3;margin:6px 0}
+#corQuadro{grid-column:2;grid-row:2/4;height:100%}#corTom{grid-column:2;grid-row:4/6;margin:10px 0 0;align-self:center}
+#corUsar{grid-column:1;grid-row:4}#corVoltar{grid-column:1;grid-row:5}#corJanela button{margin-top:6px}}
+</style>
+<div id="corJanela" hidden>
+  <div role="dialog" aria-label="Escolher cor">
+    <h2 id="corTitulo"></h2>
+    <div class="topoVer" id="corVer"></div>
+    <p>Arraste o dedo e veja a cor mudar aqui em cima.</p>
+    <div id="corQuadro"><span id="corPonto"></span></div>
+    <div id="corTom"><span id="corMarca"></span></div>
+    <button type="button" class="cheio" id="corUsar">Usar esta cor</button>
+    <button type="button" id="corVoltar">Voltar</button>
+  </div>
+</div>
 <div id="previa" hidden>
   <div class="folha" role="dialog" aria-label="Prévia do orçamento">
     <h2 id="vEmpresa"></h2><p class="fino" id="vContato"></p><p class="fino" id="vData"></p>
-    <p style="margin:12px 0 4px">Cliente: <strong id="vCliente"></strong></p>
+    <p style="margin:12px 0 4px;display:grid;gap:4px" id="vCliente"></p>
     <div id="vItens"></div>
     <div class="total"><span>Total</span><span id="vTotal"></span></div>
     <small class="alerta" id="vFora"></small>
@@ -346,6 +392,7 @@ a.botao{display:block;text-align:center;border:2px solid var(--azul);border-radi
     <p class="fino" id="vErro" role="status" style="margin-top:10px"></p>
     <div id="vPronto" hidden><button type="button" class="cheio" id="vEnviar">Compartilhar</button><a class="botao" id="vBaixar">Baixar PDF</a></div>
     <button type="button" id="vEditar">Editar</button>
+    <button type="button" class="cheio" id="vSair">Sair</button>
   </div>
 </div>
 <script>
@@ -532,7 +579,7 @@ function biblioteca(){
 }
 function abrirPrevia(){
   arquivo=null;biblioteca().catch(()=>{});
-  $('vEmpresa').textContent=$('empresa').value||'Sua empresa';
+  $('vEmpresa').textContent=partesNome().filter(Boolean).join(' ');
   $('vContato').textContent=[$('nome').value,$('fone').value,$('cidade').value].filter(Boolean).join(' · ');
   $('vData').replaceChildren(dataDo(),el('br'),el('b',{},'Válido por 15 dias'));
   $('vExtra').hidden=true;$('vMais').hidden=false;
@@ -552,7 +599,8 @@ function abrirPrevia(){
 }
 function fechar(){$('previa').hidden=true;document.body.style.overflow=''}
 function editar(){fechar();ir('orcamento')}
-const previaCliente=()=>$('vCliente').textContent=[$('cliente').value,$('bairro').value,$('zap').value].filter(Boolean).join(' · ')||'Sem nome';
+const dadosCliente=()=>[['Nome','cliente'],['Bairro','bairro'],['Número de contato','zap']].map(([r,id])=>[r,$(id).value.trim()]).filter(d=>d[1]);
+const previaCliente=()=>{const d=dadosCliente();$('vCliente').replaceChildren(...(d.length?d:[['Nome','Sem nome']]).map(([r,v])=>el('span',{},r+': ',el('strong',{},v))))};
 ['cliente','bairro','zap'].forEach(id=>$('v_'+id).oninput=()=>{
   $('vNomeOk').hidden=true;$(id).value=$('v_'+id).value;$(id).oninput();previaCliente();
   arquivo=null;$('vPronto').hidden=true;$('vPdf').hidden=false;
@@ -561,6 +609,9 @@ $('ver').onclick=()=>{naoEntendido=[];abrirPrevia()};
 $('vMais').onclick=()=>{$('vExtra').hidden=false;$('vMais').hidden=true;$('vNomeOk').hidden=true};
 $('vSalvarNome').onclick=()=>{salvar();$('vNomeOk').hidden=false;$('v_cliente').blur()};
 $('vEditar').onclick=editar;
+const salvo=sim=>{$('cSalvar').textContent=sim?'Salvo ✔':'Salvar';$('cSalvar').classList.toggle('ok',sim)};
+$('cSalvar').onclick=()=>{salvar();salvo(true);document.activeElement?.blur()};
+$('vSair').onclick=()=>{fechar();ir('inicio')};
 $('previa').onclick=e=>{if(e.target===$('previa'))editar()};
 
 const imagem=src=>new Promise(ok=>{const i=new Image();i.onload=()=>{
@@ -571,29 +622,30 @@ async function montarPdf(){
   // pagina estreita (mesma proporcao do A4): no celular a letra aparece grande
   const L=120,A=170,M=7,D=L-M;
   const d=new window.jspdf.jsPDF({unit:'mm',format:[L,A],compress:true});
-  const empresa=$('empresa').value||'Orçamento';
+  const [nome1,nome2]=partesNome();
   const origem=S.logo||'logo-vbc.png';
   const logo=origem&&await imagem(origem);
-  const preto='#000000',azul='#173DA2',dir={align:'right'};
+  const preto='#000000',azul=tintaPdf(),dir={align:'right'};
   const fonte=tam=>d.setFont('helvetica','bold').setFontSize(tam);
   const escreve=(t,x,y,tam=14,cor=preto,op)=>{fonte(tam);d.setTextColor(cor);d.text(t,x,y,op)};
   const quebra=(t,tam,largura)=>fonte(tam).splitTextToSize(t,largura);
   let y=M,x=M,alto=0;
   if(logo){const k=Math.min(36/logo.w,28/logo.h);alto=logo.h*k;d.addImage(logo.dados,'PNG',M,y,logo.w*k,alto);x=M+logo.w*k+4}
-  const titulo=quebra(empresa,17,D-x);
-  escreve(titulo,x,y+7,17,azul);
-  y+=Math.max(alto,titulo.length*7+3)+7;
+  // o nome de fabrica da VBC sai como sempre saiu; outro nome com linha de baixo sai em dois tamanhos
+  const vbc=nome1==='VBC Calhas'&&nome2==='e Multisserviços';
+  const titulo=quebra(vbc?nome1+' '+nome2:nome1,17,D-x),baixo=!vbc&&nome2?quebra(nome2,13,D-x):[];
+  escreve(titulo,x,y+7,17,tintaNome());
+  if(baixo.length)escreve(baixo,x,y+7+titulo.length*6.6,13,tintaNome());
+  y+=Math.max(alto,titulo.length*7+baixo.length*5.5+3)+7;
   for(const t of [$('nome').value,$('fone').value,$('cidade').value].filter(Boolean)){
     const linhasT=quebra(t,13,D-M);escreve(linhasT,M,y,13);y+=linhasT.length*6;
   }
   ['#B52D27','#E5993C','#F7DB4A','#3F8BC9'].forEach((c,i)=>{d.setFillColor(c);d.rect(M+i*(D-M)/4,y-2,(D-M)/4,2,'F')});
   y+=9;
   escreve('ORÇAMENTO',M,y,18,azul);escreve(dataDo(),D,y,14,preto,dir);y+=7;escreve('Válido por 15 dias',D,y,14,preto,dir);y+=10;
-  const cliente=$('cliente').value,extra=[$('bairro').value,$('zap').value].filter(Boolean);
-  if(cliente||extra.length){
-    const nome=quebra('Cliente: '+(cliente||''),17,D-M);
-    escreve(nome,M,y,17);y+=nome.length*7;
-    for(const t of extra){const l=quebra(t,14,D-M);escreve(l,M,y,14);y+=l.length*6}
+  const cliente=$('cliente').value,dados=dadosCliente();
+  if(dados.length){
+    for(const [rotulo,v] of dados){const l=quebra(rotulo+': '+v,15,D-M);escreve(l,M,y,15);y+=l.length*6.5}
     y+=2;
   }
   const risco=()=>{d.setDrawColor('#7C879F');d.setLineWidth(.4);d.line(M,y,D,y)};
@@ -675,12 +727,65 @@ $('grupos').replaceChildren(...BLOCOS.map(([titulo,itens])=>el('div',{className:
 }))));
 $('novo').replaceChildren(...Object.keys(ITENS).filter(id=>!OUTROS.includes(id)).map(id=>el('option',{value:id},ITENS[id].nome)));
 $('add').onclick=()=>{S.atual=S.atual||novoId();S.linhas.push({id:$('novo').value,q:'1',p:''});linhas();salvar()};
-['cliente','bairro','zap','nome','empresa','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;if(id==='empresa')nomeTopo();somar();salvar()}});
-/* o nome do topo e o do campo Empresa; vazio ou o nome de fabrica = as duas linhas da VBC */
-function nomeTopo(){
-  const n=$('empresa').value.trim();
-  $('marcaNome').replaceChildren(...(!n||n==='VBC Calhas e Multisserviços'?[el('strong',{},'VBC Calhas'),el('br'),el('small',{},'e Multisserviços')]:[el('strong',{},n)]));
+/* v38: o nome virou dois campos; quem ja tinha o nome salvo passa para eles */
+if(S.campos.empresa!==undefined&&S.campos.empresa2===undefined){
+  if(S.campos.empresa.trim()==='VBC Calhas e Multisserviços'){S.campos.empresa='VBC Calhas';S.campos.empresa2='e Multisserviços'}else S.campos.empresa2='';
 }
+['cliente','bairro','zap','nome','empresa','empresa2','fone','cidade'].forEach(id=>{const e=$(id);if(id in S.campos)e.value=S.campos[id];e.oninput=()=>{S.campos[id]=e.value;if(id.startsWith('empresa')){nomeTopo();pintar()}if(CAMPOS.includes(id))salvo(false);somar();salvar()}});
+/* o nome do topo sao os campos Nome da empresa e Linha de baixo */
+function partesNome(){const a=$('empresa').value.trim();return a?[a,$('empresa2').value.trim()]:['VBC Calhas','e Multisserviços']}
+const nomeEmNos=()=>{const [a,b]=partesNome();return[el('strong',{},a),...(b?[el('br'),el('small',{},b)]:[])]};
+function nomeTopo(){$('marcaNome').replaceChildren(...nomeEmNos())}
+/* cores (v38): fundo = topo do app e caixas do PDF; nome = letras do nome da empresa */
+const AZUL='#173DA2',BRANCO='#FFFFFF';
+const CORES=[['#173DA2','Azul'],['#B52D27','Vermelho'],['#0F6B3A','Verde'],['#E5993C','Laranja'],['#111111','Preto'],['#FFFFFF','Branco']];
+const corFundo=()=>S.campos.corFundo||AZUL,corNome=()=>S.campos.corNome||BRANCO;
+// cor que se le no papel branco
+const legivel=c=>{const [r,g,b]=[1,3,5].map(i=>{const v=parseInt(c.slice(i,i+2),16)/255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return 1.05/(.2126*r+.7152*g+.0722*b+.05)>=2};
+const tintaPdf=()=>legivel(corFundo())?corFundo():legivel(corNome())?corNome():'#111111';
+const tintaNome=()=>legivel(corNome())?corNome():tintaPdf();
+function mostrar(caixa,fundo,nome){
+  caixa.style.background=fundo;
+  const txt=el('div',{},...nomeEmNos());txt.style.color=nome;
+  caixa.replaceChildren(el('img',{src:$('logo').querySelector('img')?.src||'apple-touch-icon-v3.png',alt:''}),txt);
+}
+function pintar(){
+  const f=corFundo(),n=corNome();
+  document.querySelector('aside').style.background=f===AZUL?'':f;
+  $('marcaNome').style.color=n===BRANCO?'':n;
+  const previa=el('div',{className:'topoVer',id:'topoVer'});
+  const bloco=(titulo,chave,atual)=>el('div',{className:'corBloco'},el('b',{},titulo),el('div',{className:'bolas'},
+    ...CORES.map(([c,rotulo])=>{const bt=el('button',{type:'button',className:'bola'+(c===atual?' sel':''),ariaLabel:rotulo,onclick:()=>{S.campos[chave]=c;pintar();salvar()}});bt.style.background=c;return bt}),
+    el('button',{type:'button',className:'outraCor',onclick:()=>abrirCor(chave,titulo)},el('i'),'Outra cor')));
+  $('cores').replaceChildren(el('p',{},'Assim vai ficar o topo:'),previa,bloco('Trocar a cor de fundo','corFundo',f),bloco('Trocar a cor do nome da empresa','corNome',n));
+  mostrar(previa,f,n);
+}
+/* janela "Outra cor": degrade de arrastar, com o topo mudando ao vivo */
+let hsv=[0,1,1],corChave='',corNova='';
+const hex=(h,s,v)=>'#'+[5,3,1].map(n=>{const k=(n+h/60)%6;return Math.round(255*(v-v*s*Math.max(0,Math.min(k,4-k,1)))).toString(16).padStart(2,'0')}).join('').toUpperCase();
+function paraHsv(c){const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255),v=Math.max(r,g,b),d=v-Math.min(r,g,b);
+  const h=!d?0:v===r?((g-b)/d+6)%6:v===g?(b-r)/d+2:(r-g)/d+4;return[h*60,v?d/v:0,v]}
+function verCor(){
+  const [h,sat,v]=hsv;corNova=hex(h,sat,v);const puro=hex(h,1,1);
+  $('corQuadro').style.background='linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,'+puro+')';
+  $('corPonto').style.cssText='left:'+sat*100+'%;top:'+(1-v)*100+'%;background:'+corNova;
+  $('corMarca').style.cssText='left:'+h/359.9*100+'%;background:'+puro;
+  mostrar($('corVer'),corChave==='corFundo'?corNova:corFundo(),corChave==='corNome'?corNova:corNome());
+}
+function abrirCor(chave,titulo){
+  corChave=chave;hsv=paraHsv(chave==='corFundo'?corFundo():corNome());
+  // branco, preto e cinza nao mostrariam o degrade: parte de uma cor viva
+  if(hsv[1]<.1||hsv[2]<.2)hsv=[220,.85,.65];
+  $('corTitulo').textContent=titulo;$('corJanela').hidden=false;document.body.style.overflow='hidden';verCor();
+}
+function fecharCor(){$('corJanela').hidden=true;document.body.style.overflow=''}
+for(const [id,mudar] of [['corQuadro',(x,y)=>{hsv[1]=x;hsv[2]=1-y}],['corTom',x=>{hsv[0]=x*359.9}]]){
+  const e=$(id),mover=ev=>{const r=e.getBoundingClientRect(),c=n=>Math.min(1,Math.max(0,n));mudar(c((ev.clientX-r.left)/r.width),c((ev.clientY-r.top)/r.height));verCor()};
+  e.onpointerdown=ev=>{ev.preventDefault();e.setPointerCapture(ev.pointerId);mover(ev)};
+  e.onpointermove=ev=>{if(e.hasPointerCapture(ev.pointerId))mover(ev)};
+}
+$('corUsar').onclick=()=>{S.campos[corChave]=corNova;fecharCor();pintar();salvar()};
+$('corVoltar').onclick=fecharCor;
 nomeTopo();
 /* logo: a imagem escolhida so vale depois de Salvar; Desfazer traz a anterior ('' = logo da VBC) */
 let logoNova=null;
@@ -690,6 +795,7 @@ const logo=()=>{
   $('logo').replaceChildren(el('img',{src:atual||'apple-touch-icon-v3.png',alt:atual?'Logo':'VBC Calhas'}));
   $('lgVer').src=atual||'logo-vbc.png';
   $('lgOriginal').hidden=!atual;
+  pintar();
 };
 const dizer=t=>{$('lgAviso').textContent=t};
 $('lgEscolher').onclick=()=>$('arquivo').click();
@@ -710,20 +816,21 @@ $('lgDesfazer').onclick=()=>{
   if(antes===S.logo){dizer('Nada para desfazer.');return}
   S.logo=S.logoAntes=antes;salvar();logo();dizer('Voltou a logo anterior ✔')};
 $('lgOriginal').onclick=()=>{logoNova='';logo();dizer(S.logo?'Gostou? Toque em Salvar.':'Desfeito.')};
-function ir(t){sairSelecao();hxSair();S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
+function ir(t){sairSelecao();hxSair();salvo(false);S.tela=t;document.querySelectorAll('[data-tela]').forEach(s=>s.hidden=s.dataset.tela!==t);document.querySelectorAll('nav button').forEach(b=>b.dataset.ir===t?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));salvar();scrollTo(0,0)}
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>ir(b.dataset.ir));
 /* botao voltar do celular: volta um passo dentro do app; so sai quando ja esta no Inicio */
 (()=>{
   let armado=!!history.state?.vbc,ignorar=false;
   const aberto=i=>!$(i).hidden,noInicio=()=>!document.querySelector('[data-tela=inicio]').hidden;
-  const fundo=()=>['pedir','hxConfirma','previa','aguarde','durante','selecao','hxSelecao'].some(aberto)||!noInicio();
+  const fundo=()=>['corJanela','pedir','hxConfirma','previa','aguarde','durante','selecao','hxSelecao'].some(aberto)||!noInicio();
   function acertar(){
     if(ignorar)return;
     if(fundo()){if(!armado&&(navigator.userActivation?.hasBeenActive??true)){history.pushState({vbc:1},'');armado=true}}
     else if(armado){armado=false;ignorar=true;history.back()}
   }
   function passo(){
-    if(aberto('pedir'))$('pedir').hidden=true;
+    if(aberto('corJanela'))fecharCor();
+    else if(aberto('pedir'))$('pedir').hidden=true;
     else if(aberto('hxConfirma'))$('hxConfirma').hidden=true;
     else if(aberto('previa'))fechar();
     else if(aberto('aguarde')){if(aberto('agVoltar'))sairDaEspera()}
@@ -1038,7 +1145,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=37,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=38,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
