@@ -258,7 +258,7 @@ td:nth-child(3){white-space:nowrap}
       <label>Cidade<input id="cidade" value="Porto Velho - RO"></label>
       <label>Nome da empresa<textarea id="empresa" rows="2" enterkeyhint="enter">VBC Calhas
 e Multisserviços</textarea></label>
-      <p class="dicaLinha">↵ A tecla de descer linha do teclado passa para a linha de baixo</p>
+      <p class="dicaLinha"><svg width="18" height="17" viewBox="0 0 18 17" style="vertical-align:-3px;margin-right:3px" aria-hidden="true"><rect width="18" height="17" rx="4" fill="#173DA2"/><path d="M13 5v4.5H5M7.5 7L5 9.5l2.5 2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>A tecla de descer linha do teclado passa para a linha de baixo</p>
       <div id="cores"></div>
       
       
@@ -1155,7 +1155,7 @@ if(ipad){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=40,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=41,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
