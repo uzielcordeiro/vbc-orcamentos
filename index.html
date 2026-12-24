@@ -63,9 +63,9 @@ main{padding:20px 16px}
 audio{width:100%;margin-bottom:12px}
 .centro{text-align:center}
 .resumo{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}
-#liberar{display:block;width:240px;max-width:100%;height:56px;margin:0 auto 16px;font-size:18px;font-weight:700;color:#fff;background-color:#B52D27;border-radius:28px}
-@media(max-width:359px){#liberar{width:204px;font-size:17px}}
-#titulo1{display:none;margin:18px 0 16px;font-size:30px;font-weight:800;line-height:1.2}
+#liberar{display:block;width:auto;height:auto;padding:16px min(40px,8vw);min-width:min(250px,calc(100vw - 130px));margin:0 auto 16px;font-size:17px;font-weight:700;color:#fff;background-color:#B52D27;border-radius:16px}
+@media(max-width:359px){#liberar{font-size:16px}}
+#titulo1{display:none;margin:18px 0 16px;font-size:min(30px,6.8vw);font-weight:800;line-height:1.2}
 .bloq #titulo1{display:block}.bloq #gravar,.bloq #chamada,.bloq h2{display:none!important}
 #liberar[hidden]{display:none}
 #chamada{display:block;width:100%;min-height:60px;margin:14px 0 4px;padding:12px 10px;font-size:21px;font-weight:800;line-height:1.25;color:#fff;background:#B52D27;border:0;border-radius:14px}
@@ -78,7 +78,7 @@ audio{width:100%;margin-bottom:12px}
 #fora .tarja{background:#B52D27;color:#fff;border-radius:14px;padding:16px 12px;font-size:20px;font-weight:700}#fora .tarja b{display:block;font-size:24px;margin-bottom:6px}
 #fora p{font-size:18px;font-weight:700}#fora button{display:block;width:100%;min-height:54px;margin-top:10px;font-size:19px;font-weight:700}
 #anel{position:relative;width:fit-content;max-width:100%;margin:0 auto 16px}#anel #liberar{position:relative;margin:0}#anel:has(#liberar[hidden]){display:none}
-#anel::before{content:"";position:absolute;inset:0;border-radius:28px;pointer-events:none;animation:pulso 1.4s ease-out infinite}
+#anel::before{content:"";position:absolute;inset:0;border-radius:16px;pointer-events:none;animation:pulso 1.4s ease-out infinite}
 #dicaEnviar{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #dicaEnviar svg{flex:none;width:34px;height:48px;animation:desce .7s ease-in-out infinite alternate}
 @keyframes desce{from{transform:translateY(-6px)}to{transform:translateY(8px)}}
@@ -954,7 +954,7 @@ if(ios){
 $('inNao').onclick=fechar;tela.hidden=false;
 })();</script>
 <script>
-(()=>{const VERSAO=29,b=document.getElementById('atualizar');let nova=0;
+(()=>{const VERSAO=30,b=document.getElementById('atualizar');let nova=0;
 const ver=async()=>{try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;nova=(await r.json()).v;b.hidden=!(nova>VERSAO)}catch(e){}};
 b.onclick=()=>location.replace(location.pathname+'?v='+nova);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ver()});
